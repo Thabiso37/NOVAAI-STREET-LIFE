@@ -244,6 +244,10 @@ function mat(color) {
 }
 
 
+// LEGACY BLOCKOUT (hidden once real Sebokeng map loads)
+const townGroup = new THREE.Group();
+scene.add(townGroup);
+
 // BUILDING OBJECTS
 
 function box(w, h, d, color, x, y, z) {
@@ -258,7 +262,7 @@ function box(w, h, d, color, x, y, z) {
     object.castShadow = true;
     object.receiveShadow = true;
 
-    scene.add(object);
+    townGroup.add(object);
 
     return object;
 }
@@ -277,7 +281,7 @@ ground.position.y = -0.08;
 
 ground.receiveShadow = true;
 
-scene.add(ground);
+townGroup.add(ground);
 
 
 // ROADS
@@ -509,7 +513,7 @@ function shop(x, z, label, color) {
         z + 4.68
     );
 
-    scene.add(sign);
+    townGroup.add(sign);
 
     box(
         1.2,
@@ -546,7 +550,7 @@ function tree(x, z) {
 
     trunk.castShadow = true;
 
-    scene.add(trunk);
+    townGroup.add(trunk);
 
     const crown = new THREE.Mesh(
         new THREE.IcosahedronGeometry(
@@ -560,7 +564,7 @@ function tree(x, z) {
 
     crown.castShadow = true;
 
-    scene.add(crown);
+    townGroup.add(crown);
 
 }
 
@@ -576,6 +580,106 @@ function tree(x, z) {
     [-30, -68]
 ].forEach(p => tree(...p));
 
+
+
+// REAL SEBOKENG STREET MAP — OpenStreetMap contributors
+// Map centre: Sebokeng, Gauteng (-26.5751, 27.8530)
+const REAL_MAP = {
+    lat: -26.5751,
+    lon: 27.8530,
+    metresToGame: 0.085,
+    radius: 1150
+};
+const realTown = new THREE.Group();
+scene.add(realTown);
+const mapStatus = document.createElement("div");
+mapStatus.textContent = "LOADING SEBOKENG STREET NETWORK…";
+mapStatus.style.cssText = "position:fixed;left:50%;top:74px;transform:translateX(-50%);padding:7px 10px;background:#041426dd;border:1px solid #36dfff;color:#9df5ff;border-radius:8px;font:10px monospace;z-index:30;text-align:center";
+document.body.appendChild(mapStatus);
+const osmAttribution = document.createElement("div");
+osmAttribution.textContent = "Map data © OpenStreetMap contributors";
+osmAttribution.style.cssText = "position:fixed;left:8px;bottom:5px;color:#d8f7ff;background:#041426bb;padding:4px 6px;border-radius:5px;font:9px Arial;z-index:10;pointer-events:none";
+document.body.appendChild(osmAttribution);
+
+function geoToWorld(lat, lon) {
+    const x = (lon - REAL_MAP.lon) * 111320 * Math.cos(REAL_MAP.lat * Math.PI / 180) * REAL_MAP.metresToGame;
+    const z = -(lat - REAL_MAP.lat) * 110540 * REAL_MAP.metresToGame;
+    return {x, z};
+}
+function addOSMRoad(points, highway) {
+    const width = ({
+        motorway: 7, trunk: 6.5, primary: 5.8, secondary: 5,
+        tertiary: 4.2, residential: 3.3, unclassified: 3,
+        service: 2.2, living_street: 2.5
+    })[highway] || 2.8;
+    const material = new THREE.MeshStandardMaterial({
+        color: ["motorway","trunk","primary","secondary"].includes(highway) ? 0x343b43 : 0x45494b,
+        roughness: 1
+    });
+    for (let i=1;i<points.length;i++) {
+        const a=geoToWorld(points[i-1].lat,points[i-1].lon);
+        const b=geoToWorld(points[i].lat,points[i].lon);
+        const dx=b.x-a.x, dz=b.z-a.z, length=Math.hypot(dx,dz);
+        if (length<0.2 || length>80) continue;
+        const segment=new THREE.Mesh(new THREE.BoxGeometry(width,0.11,length),material);
+        segment.position.set((a.x+b.x)/2,0.015,(a.z+b.z)/2);
+        segment.rotation.y=Math.atan2(dx,dz);
+        segment.receiveShadow=true;
+        realTown.add(segment);
+    }
+}
+function addOSMBuilding(element) {
+    if (!element.geometry || element.geometry.length<4) return;
+    const coords=element.geometry.map(p=>geoToWorld(p.lat,p.lon));
+    const xs=coords.map(p=>p.x), zs=coords.map(p=>p.z);
+    const minX=Math.min(...xs), maxX=Math.max(...xs), minZ=Math.min(...zs), maxZ=Math.max(...zs);
+    const w=maxX-minX, d=maxZ-minZ;
+    if (w<0.8 || d<0.8 || w>24 || d>24) return;
+    const levels=Number(element.tags && (element.tags["building:levels"] || element.tags.levels)) || 1;
+    const h=THREE.MathUtils.clamp(levels*2.8,2.8,14);
+    const colors=[0xc9b69a,0xd8c9ae,0xb8c3bd,0xd9d5c8,0xbca38d,0xc6c9c4];
+    const color=colors[(element.id||0)%colors.length];
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:0.95}));
+    mesh.position.set((minX+maxX)/2,h/2,(minZ+maxZ)/2);
+    mesh.castShadow=true; mesh.receiveShadow=true;
+    realTown.add(mesh);
+}
+async function loadRealSebokeng() {
+    const r=REAL_MAP.radius/111000;
+    const south=REAL_MAP.lat-r, north=REAL_MAP.lat+r;
+    const lonR=r/Math.cos(REAL_MAP.lat*Math.PI/180);
+    const west=REAL_MAP.lon-lonR, east=REAL_MAP.lon+lonR;
+    const query=`[out:json][timeout:25];(way["highway"](${south},${west},${north},${east});way["building"](${south},${west},${north},${east}););out geom;`;
+    const endpoints=[
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter"
+    ];
+    let data=null, lastError=null;
+    for (const endpoint of endpoints) {
+        try {
+            const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query)});
+            if(!response.ok) throw new Error("Map server "+response.status);
+            data=await response.json();
+            break;
+        } catch(error) { lastError=error; }
+    }
+    if(!data) throw lastError || new Error("Street map unavailable");
+    let roadCount=0, buildingCount=0;
+    for(const el of data.elements||[]) {
+        if(el.tags && el.tags.highway && el.geometry) { addOSMRoad(el.geometry,el.tags.highway); roadCount++; }
+        else if(el.tags && el.tags.building) { addOSMBuilding(el); buildingCount++; }
+    }
+    if(roadCount===0) throw new Error("No mapped streets returned for this area");
+    townGroup.visible=false;
+    mapStatus.textContent="SEBOKENG REAL STREETS • "+roadCount+" ROADS • "+buildingCount+" BUILDINGS";
+    document.querySelector("#hud small").textContent="SEBOKENG • REAL STREET MAP";
+    document.getElementById("message").textContent="Real Sebokeng street layout loaded • OpenStreetMap data";
+}
+loadRealSebokeng().catch(error=>{
+    mapStatus.textContent="REAL MAP OFFLINE • USING LOCAL BLOCKOUT";
+    document.getElementById("message").textContent="Map connection unavailable. Check internet and refresh.";
+    console.warn("Sebokeng OSM map:",error);
+});
 
 // PLAYER CHARACTER
 
