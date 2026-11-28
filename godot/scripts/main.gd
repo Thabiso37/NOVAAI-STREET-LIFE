@@ -101,7 +101,7 @@ func _on_pad_input(event: InputEvent, knob: ColorRect) -> void:
         if event.pressed:
             _update_pad(event.position, knob, player)
         else:
-            player.mobile_move = Vector2.ZERO
+            player.set("mobile_move", Vector2.ZERO)
             knob.position = Vector2(44, 44)
     elif event is InputEventScreenDrag:
         _update_pad(event.position, knob, player)
@@ -114,7 +114,7 @@ func _on_pad_input(event: InputEvent, knob: ColorRect) -> void:
 
 func _update_pad(screen_position: Vector2, knob: ColorRect, player: CharacterBody3D) -> void:
     var center := Vector2(75, 75)
-    var local := screen_position - Vector2(24, get_viewport().size.y - 190)
+    var local := screen_position
     var offset := (local - center).limit_length(48.0)
     knob.position = center + offset - knob.size * 0.5
-    player.mobile_move = Vector2(offset.x / 48.0, offset.y / 48.0)
+    player.set("mobile_move", Vector2(offset.x / 48.0, offset.y / 48.0))
