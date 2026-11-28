@@ -1,24 +1,23 @@
-# NOVAAI STREET LIFE — Unity rebuild
+# NOVAAI STREET LIFE — Unity starter
 
-This is the new native 3D game track. The existing browser prototype on `main` is preserved and will not be overwritten.
+Unity project baseline: **Unity 6.3 LTS** (see ProjectSettings/ProjectVersion.txt).
 
-## Engine
-- Unity 6.3 LTS baseline (`6000.3.29f1`).
-- Universal Render Pipeline (URP), targeting Android first.
-- Input System, Cinemachine and AI Navigation packages.
+## Create the first scene
+1. Open the UnityProject folder in Unity Hub.
+2. Wait for package import and script compilation.
+3. In Unity, select **NOVAAI STREET LIFE → Build Starter Scene** from the top menu.
+4. Open Assets/Scenes/Sonderwater_Starter.unity and press Play.
 
-## Game direction
-An original South African open-world action game inspired by the broad genre conventions of third-person open-world games. First playable district: Sonderwater / Sebokeng, with a fictionalised R553 / Golden Highway corridor and an Evaton Mall-inspired landmark. We will build our own assets and map rather than copying GTA assets or map data.
+The menu command creates a starter scene with a third-person controller, follow camera, R553/Sonderwater street greybox, a taxi-shaped vehicle placeholder and a mission marker.
 
-## Build order
-1. A small, walkable vertical slice with a third-person camera and a rigged human character.
-2. A carefully modelled street block: road, pavements, houses, shop fronts and signage.
-3. One drivable Quantum-style minibus and one passenger car.
-4. Pedestrian and traffic navigation.
-5. Missions, police response, map/minimap, audio and progression.
+## Current status — honest scope
+This repository contains gameplay foundations and an editor scene generator. It does **not** yet contain a finished open-world game, photorealistic character, production vehicle model, real Sebokeng map, final animations, mobile touch UI, or a tested Android build. The capsule, cubes and taxi block are temporary greybox assets.
 
-## Performance target
-Android-first. Use URP, baked lighting where practical, LODs, occlusion, simple collision meshes and a limited active simulation radius. Visual quality will be increased only after stable frame rate is achieved on the target phone.
+## Next production work
+- Import a properly licensed rigged human character and locomotion animations.
+- Replace the taxi block with a licensed Quantum/minibus 3D model and wheel setup.
+- Build a measured street layout from permitted map/reference data and create detailed local buildings.
+- Wire touch controls, vehicle interaction, navigation, missions and police to a playable scene.
+- Profile on target Android hardware and reduce draw calls, texture sizes and shader cost.
 
-## Important
-This repository scaffold is not yet a playable Unity build. Unity Editor is required to import, open, test and build the project. GitHub stores the project files; it does not run the Unity Editor or compile an Android APK by itself.
+Do not describe the current greybox as realistic or as a GTA-scale game.
