@@ -247,6 +247,7 @@ function mat(color) {
 // LEGACY BLOCKOUT (hidden once real Sebokeng map loads)
 const townGroup = new THREE.Group();
 scene.add(townGroup);
+townGroup.visible = false; // Never show the fictional fallback blockout in the real-world build.
 
 // BUILDING OBJECTS
 
@@ -637,6 +638,21 @@ function addOSMRoad(points, highway) {
         segment.rotation.y=Math.atan2(dx,dz);
         segment.receiveShadow=true;
         realTown.add(segment);
+        // Subtle centre and edge markings on mapped primary/secondary roads.
+        if(["motorway","trunk","primary","secondary"].includes(highway)){
+            const markMat=new THREE.MeshStandardMaterial({color:0xe4d7a5,roughness:1});
+            const mark=new THREE.Mesh(new THREE.BoxGeometry(.13,.018,Math.max(1,length*.72)),markMat);
+            mark.position.set((a.x+b.x)/2,.083,(a.z+b.z)/2);
+            mark.rotation.y=Math.atan2(dx,dz);
+            realTown.add(mark);
+            const edgeMat=new THREE.MeshStandardMaterial({color:0xd9d9d2,roughness:1});
+            for(const side of [-1,1]){
+                const edge=new THREE.Mesh(new THREE.BoxGeometry(.075,.014,Math.max(1,length*.9)),edgeMat);
+                edge.position.set((a.x+b.x)/2+Math.cos(Math.atan2(dx,dz))*width*.43*side,.08,(a.z+b.z)/2-Math.sin(Math.atan2(dx,dz))*width*.43*side);
+                edge.rotation.y=Math.atan2(dx,dz);
+                realTown.add(edge);
+            }
+        }
     }
 }
 function addOSMBuilding(element) {
@@ -657,6 +673,26 @@ function addOSMBuilding(element) {
     mesh.position.y=0.04;
     mesh.castShadow=true; mesh.receiveShadow=true;
     realTown.add(mesh);
+    // Low-cost architectural detail: roof lip, front windows and a doorway.
+    const xs=coords.map(p=>p.x), zs=coords.map(p=>p.z);
+    const minX=Math.min(...xs), maxX=Math.max(...xs), minZ=Math.min(...zs), maxZ=Math.max(...zs);
+    const bw=maxX-minX, bd=maxZ-minZ;
+    const detailMat=new THREE.MeshStandardMaterial({color:0x416171,roughness:.28,metalness:.08});
+    const frameMat=new THREE.MeshStandardMaterial({color:0xe1d9c9,roughness:.9});
+    if(bw>2.8 && bd>1.5){
+        const roof=new THREE.Mesh(new THREE.BoxGeometry(bw+.22,.16,bd+.22),new THREE.MeshStandardMaterial({color:0x665e55,roughness:1}));
+        roof.position.set((minX+maxX)/2,h+.12,(minZ+maxZ)/2);roof.castShadow=true;realTown.add(roof);
+        const count=Math.min(4,Math.max(1,Math.floor(bw/2.8)));
+        for(let n=0;n<count;n++){
+            const wx=minX+(n+1)*bw/(count+1);
+            const win=new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.05,bw*.22),Math.min(1.15,h*.34),.075),detailMat);
+            win.position.set(wx,Math.max(1.05,h*.57),maxZ+.045);realTown.add(win);
+            const sill=new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.18,bw*.24),.09,.11),frameMat);
+            sill.position.set(wx,Math.max(1.05,h*.57)-.62,maxZ+.08);realTown.add(sill);
+        }
+        const door=new THREE.Mesh(new THREE.BoxGeometry(.72,Math.min(2.05,h*.75),.08),new THREE.MeshStandardMaterial({color:0x594335,roughness:.9}));
+        door.position.set((minX+maxX)/2,Math.min(1.05,h*.35),maxZ+.055);realTown.add(door);
+    }
 }
 async function loadRealSebokeng() {
     const r=REAL_MAP.radius/111000;
@@ -709,7 +745,7 @@ function artBox(parent, w, h, d, color, x, y, z, roughness=0.85) {
 
 // A recognisable mall-style destination landmark for the opening game area.
 const mall = new THREE.Group();
-mall.position.set(-34,0,-34);
+mall.position.set(-8,0,-24);
 streetArt.add(mall);
 artBox(mall,42,7.5,17,0xd5d0c4,0,3.75,0);
 artBox(mall,43,0.7,17.5,0x555b61,0,7.55,0);
