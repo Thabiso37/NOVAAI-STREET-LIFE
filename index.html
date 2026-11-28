@@ -744,6 +744,18 @@ function addOSMBuilding(element) {
         }
         const door=new THREE.Mesh(new THREE.BoxGeometry(.72,Math.min(2.05,h*.75),.08),new THREE.MeshStandardMaterial({color:0x594335,roughness:.9}));
         door.position.set((minX+maxX)/2,Math.min(1.05,h*.35),maxZ+.055);realTown.add(door);
+        // Rooftop service units add detail to larger mapped buildings.
+        if(bw>5 && bd>4){
+            const unitMat=new THREE.MeshStandardMaterial({color:0x737b80,metalness:.22,roughness:.72});
+            const unitCount=Math.min(2,Math.max(1,Math.floor(bw/12)));
+            for(let u=0;u<unitCount;u++){
+                const unit=new THREE.Mesh(new THREE.BoxGeometry(1.05,.48,.82),unitMat);
+                unit.position.set(minX+bw*(u+1)/(unitCount+1),h+.42,(minZ+maxZ)/2);
+                unit.castShadow=true;realTown.add(unit);
+                const grille=new THREE.Mesh(new THREE.BoxGeometry(.68,.22,.035),detailMat);
+                grille.position.set(unit.position.x,unit.position.y,unit.position.z+.43);realTown.add(grille);
+            }
+        }
     }
 }
 async function loadRealSebokeng() {
@@ -821,15 +833,25 @@ artBox(mall,46,0.18,24,0x77766d,0,0.04,1);
 
 // Parking rows and parked traffic
 function makeTrafficCar(x,z,color,scale=1,rotation=0){
- const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotation; g.scale.setScalar(scale); streetArt.add(g);
- const paint=new THREE.MeshStandardMaterial({color,metalness:0.28,roughness:0.38});
- const glass=new THREE.MeshStandardMaterial({color:0x263d4a,roughness:0.2,metalness:0.2});
- artBox(g,2.05,0.62,4.1,0x202326,0,0.62,0);
- const body=new THREE.Mesh(new THREE.BoxGeometry(2,0.72,4),paint); body.position.y=1.02; body.castShadow=true; g.add(body);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.62,0.78,2.05),glass); cabin.position.set(0,1.67,-0.15); g.add(cabin);
- for(const wx of [-1.04,1.04]) for(const wz of [-1.3,1.3]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.24,12),new THREE.MeshStandardMaterial({color:0x171717}));
-  wheel.rotation.z=Math.PI/2; wheel.position.set(wx,.46,wz); g.add(wheel);
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;g.scale.setScalar(scale);streetArt.add(g);
+ const paint=new THREE.MeshStandardMaterial({color,metalness:.28,roughness:.38});
+ const glass=new THREE.MeshStandardMaterial({color:0x263d4a,roughness:.2,metalness:.2});
+ artBox(g,2.05,.62,4.1,0x202326,0,.62,0);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2,.72,4),paint);body.position.y=1.02;body.castShadow=true;g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.62,.78,2.05),glass);cabin.position.set(0,1.67,-.15);g.add(cabin);
+ g.userData.wheels=[];
+ const rubber=new THREE.MeshStandardMaterial({color:0x171717,roughness:.98});
+ const hubMat=new THREE.MeshStandardMaterial({color:0x9ba4a8,metalness:.72,roughness:.3});
+ for(const wx of [-1.04,1.04])for(const wz of [-1.3,1.3]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.24,12),rubber);
+  wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.46,wz);g.add(wheel);g.userData.wheels.push(wheel);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.255,10),hubMat);
+  hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);g.add(hub);
+ }
+ for(const side of [-1,1]){
+  artBox(g,.16,.13,.25,0x24282b,side*1.12,1.42,.55);
+  artBox(g,.38,.16,.07,0xffedc8,side*.66,1.02,2.02);
+  artBox(g,.34,.16,.07,0xd21d25,side*.66,1.02,-2.02);
  }
  return g;
 }
@@ -838,6 +860,20 @@ makeTrafficCar(8,-17,0xe4e1d8,1,0.02);
 makeTrafficCar(21,-17,0x263d55,1,-0.04);
 makeTrafficCar(-8,3,0xd6a52d,.92,Math.PI/2);
 makeTrafficCar(13,5,0xeeeeea,.92,Math.PI/2);
+
+// Lightweight moving traffic loop around the mall district.
+const trafficRoute=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(-38,0,-8),new THREE.Vector3(34,0,-8),
+ new THREE.Vector3(38,0,-48),new THREE.Vector3(-36,0,-48)
+],true,"centripetal");
+const movingTraffic=[];
+[[0xb3262d,.02,.105],[0xe4e1d8,.91,.09],[0x31516d,.78,.095]].forEach(([color,progress,speed])=>{
+ const car=makeTrafficCar(0,0,color,.88,0);
+ car.userData.progress=progress;car.userData.speed=speed;
+ const point=trafficRoute.getPointAt(progress),tangent=trafficRoute.getTangentAt(progress);
+ car.position.set(point.x,0,point.z);car.rotation.y=Math.atan2(tangent.x,tangent.z);
+ movingTraffic.push(car);
+});
 
 // Roadside lamps
 for(let z=-70;z<=65;z+=24){
@@ -863,7 +899,8 @@ function makePedestrian(x,z,shirtColor){
  for(const lx of [-.13,.13]){
   const leg=new THREE.Mesh(new THREE.BoxGeometry(.15,.55,.17),darkMat); leg.position.set(lx,-.25,0); legsGroup.add(leg);
  }
- p.userData.legs=legsGroup; p.userData.phase=Math.random()*6.28;
+ p.userData.legs=legsGroup;p.userData.phase=Math.random()*6.28;
+ p.userData.baseX=x;p.userData.baseZ=z;
  pedestrians.push(p);
 }
 [[ -20,12,0x286d9a],[ -15,15,0x9c493a],[18,12,0x376e4a],[23,15,0xc49a32],
@@ -881,9 +918,18 @@ for(const [x,z] of [[-25,24],[26,26],[-27,-4],[31,-37],[-53,-12],[48,18]]){
 const ambientClock=new THREE.Clock();
 function animatePedestrians(dt){
  const t=ambientClock.elapsedTime;
- pedestrians.forEach((p,n)=>{
-  p.position.x += Math.sin(t*.22+n)*dt*.18;
-  p.userData.legs.rotation.x=Math.sin(t*3+p.userData.phase)*.12;
+ pedestrians.forEach(p=>{
+  const phase=t*.42+p.userData.phase;
+  p.position.x=p.userData.baseX+Math.sin(phase)*1.35;
+  p.position.z=p.userData.baseZ+Math.cos(phase*.7)*.62;
+  p.rotation.y=Math.atan2(Math.cos(phase)*.5,-Math.sin(phase)*.35);
+  p.userData.legs.rotation.x=Math.sin(t*3.2+p.userData.phase)*.34;
+ });
+ movingTraffic.forEach(car=>{
+  car.userData.progress=(car.userData.progress+dt*car.userData.speed/trafficRoute.getLength())%1;
+  const point=trafficRoute.getPointAt(car.userData.progress),tangent=trafficRoute.getTangentAt(car.userData.progress);
+  car.position.set(point.x,0,point.z);car.rotation.y=Math.atan2(tangent.x,tangent.z);
+  car.userData.wheels.forEach(wheel=>wheel.rotation.x+=dt*4.2);
  });
 }
 
