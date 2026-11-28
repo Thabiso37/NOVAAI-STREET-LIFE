@@ -250,6 +250,8 @@ scene.add(townGroup);
 
 // BUILDING OBJECTS
 
+let environmentGroup = scene;
+
 function box(w, h, d, color, x, y, z) {
 
     const object = new THREE.Mesh(
@@ -583,7 +585,7 @@ function tree(x, z) {
 
 
 // REAL SEBOKENG STREET MAP — OpenStreetMap contributors
-// Map centre: Sebokeng, Gauteng (-26.5751, 27.8530)
+// Map centre: Sebokeng, Gauteng (-26.56028, 27.8625)
 const REAL_MAP = {
     lat: -26.5751,
     lon: 27.8530,
@@ -631,16 +633,19 @@ function addOSMRoad(points, highway) {
 function addOSMBuilding(element) {
     if (!element.geometry || element.geometry.length<4) return;
     const coords=element.geometry.map(p=>geoToWorld(p.lat,p.lon));
-    const xs=coords.map(p=>p.x), zs=coords.map(p=>p.z);
-    const minX=Math.min(...xs), maxX=Math.max(...xs), minZ=Math.min(...zs), maxZ=Math.max(...zs);
-    const w=maxX-minX, d=maxZ-minZ;
-    if (w<0.8 || d<0.8 || w>24 || d>24) return;
+    if(coords.length<4) return;
+    const shape=new THREE.Shape();
+    shape.moveTo(coords[0].x,coords[0].z);
+    for(let i=1;i<coords.length;i++) shape.lineTo(coords[i].x,coords[i].z);
+    shape.closePath();
     const levels=Number(element.tags && (element.tags["building:levels"] || element.tags.levels)) || 1;
     const h=THREE.MathUtils.clamp(levels*2.8,2.8,14);
     const colors=[0xc9b69a,0xd8c9ae,0xb8c3bd,0xd9d5c8,0xbca38d,0xc6c9c4];
     const color=colors[(element.id||0)%colors.length];
-    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:0.95}));
-    mesh.position.set((minX+maxX)/2,h/2,(minZ+maxZ)/2);
+    const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false}),new THREE.MeshStandardMaterial({color,roughness:0.95}));
+    // Shape coordinates are map X/Z; rotate into the horizontal world plane.
+    mesh.rotation.x=-Math.PI/2;
+    mesh.position.y=0.04;
     mesh.castShadow=true; mesh.receiveShadow=true;
     realTown.add(mesh);
 }
@@ -670,8 +675,8 @@ async function loadRealSebokeng() {
         else if(el.tags && el.tags.building) { addOSMBuilding(el); buildingCount++; }
     }
     if(roadCount===0) throw new Error("No mapped streets returned for this area");
-    townGroup.visible=false;
-    mapStatus.textContent="SEBOKENG REAL STREETS • "+roadCount+" ROADS • "+buildingCount+" BUILDINGS";
+    townGroup.visible=false;\n    environmentGroup = realTown;
+    mapStatus.textContent="SEBOKENG REAL MAP • "+roadCount+" ROAD FEATURES • "+buildingCount+" BUILDING FOOTPRINTS";
     document.querySelector("#hud small").textContent="SEBOKENG • REAL STREET MAP";
     document.getElementById("message").textContent="Real Sebokeng street layout loaded • OpenStreetMap data";
 }
