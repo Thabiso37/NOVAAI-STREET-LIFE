@@ -114,6 +114,22 @@ canvas {
     white-space: nowrap;
     pointer-events: none;
 }
+
+/* NOVAAI FUTURE INTERFACE */
+#hud,#help,#message{background:rgba(4,14,28,.78);border:1px solid #31d9ff88;box-shadow:0 0 18px #00bfff22,inset 0 0 16px #00bfff12;backdrop-filter:blur(10px)}
+#hud strong{color:#6cecff;text-shadow:0 0 10px #00cfff;letter-spacing:2px}
+#hud small{color:#b5eaff}
+#help{color:#bcefff;line-height:1.65}
+#stick{background:#00cfff20;border:2px solid #55eaffaa;box-shadow:0 0 20px #00cfff33}
+#knob{background:#5cecffaa;border:2px solid #d8fbff;box-shadow:0 0 18px #00dfff}
+#run{background:linear-gradient(145deg,#087eaa,#07314d);border-color:#70edff;box-shadow:0 0 20px #00cfff55}
+#message{color:#8df4ff}
+#tech-panel{position:fixed;right:12px;top:112px;width:154px;padding:10px;color:#b9f5ff;background:#041426c9;border:1px solid #36dfff99;border-radius:12px;font:11px monospace;box-shadow:0 0 20px #00cfff22;pointer-events:none}
+#tech-panel b{color:#65edff;letter-spacing:1px}
+#radar{display:block;width:132px;height:112px;margin:8px auto 3px;background:#03101d;border:1px solid #1a9dbb;border-radius:7px}
+.tech-row{display:flex;justify-content:space-between;margin-top:6px}
+@media(max-width:600px){#tech-panel{top:100px;width:136px;font-size:10px}#radar{width:114px;height:96px}#help{font-size:10px}}
+
 </style>
 </head>
 
@@ -131,6 +147,8 @@ canvas {
     WASD / arrows to move<br>
     SHIFT / RUN to sprint<br>E / ENTER CAR near red car
 </div>
+
+<div id="tech-panel"><b>NOVAAI // LIVE SYSTEM</b><canvas id="radar" width="264" height="224"></canvas><div class="tech-row"><span>MODE</span><span id="tech-mode">ON FOOT</span></div><div class="tech-row"><span>SPEED</span><span id="tech-speed">0 km/h</span></div><div class="tech-row"><span>GRID</span><span id="tech-grid">000 / 000</span></div><div class="tech-row"><span>LINK</span><span style="color:#65ffae">● ONLINE</span></div></div>
 
 <div id="stick">
     <div id="knob"></div>
@@ -979,6 +997,34 @@ addEventListener("keydown", event => {
 });
 
 
+// NOVAAI LIVE RADAR + VEHICLE TELEMETRY
+const radar = document.getElementById("radar");
+const radarCtx = radar.getContext("2d");
+const techMode = document.getElementById("tech-mode");
+const techSpeed = document.getElementById("tech-speed");
+const techGrid = document.getElementById("tech-grid");
+function updateTechDisplay() {
+    const target = driving ? vehicle : player;
+    techMode.textContent = driving ? "DRIVING" : "ON FOOT";
+    techSpeed.textContent = driving ? Math.round(Math.abs(carSpeed) * 3.6) + " km/h" : "0 km/h";
+    techGrid.textContent = Math.round(target.position.x + 100) + " / " + Math.round(target.position.z + 100);
+    const c = radarCtx;
+    c.clearRect(0, 0, radar.width, radar.height);
+    c.fillStyle = "#03101d"; c.fillRect(0, 0, radar.width, radar.height);
+    c.strokeStyle = "#12617a"; c.lineWidth = 1;
+    for(let x=0;x<=radar.width;x+=33){c.beginPath();c.moveTo(x,0);c.lineTo(x,radar.height);c.stroke();}
+    for(let y=0;y<=radar.height;y+=28){c.beginPath();c.moveTo(0,y);c.lineTo(radar.width,y);c.stroke();}
+    c.strokeStyle = "#667d89"; c.lineWidth = 7;
+    [[0,112,264,112],[0,28,264,28],[0,196,264,196],[66,0,66,224],[198,0,198,224],[132,0,132,224]].forEach(a=>{c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[2],a[3]);c.stroke();});
+    const px = THREE.MathUtils.clamp((target.position.x+100)/200*radar.width,5,radar.width-5);
+    const py = THREE.MathUtils.clamp((target.position.z+100)/200*radar.height,5,radar.height-5);
+    const vx = (vehicle.position.x+100)/200*radar.width;
+    const vy = (vehicle.position.z+100)/200*radar.height;
+    c.fillStyle="#ff5266";c.beginPath();c.arc(vx,vy,6,0,Math.PI*2);c.fill();
+    c.fillStyle="#67f5ff";c.shadowColor="#00dfff";c.shadowBlur=12;c.beginPath();c.arc(px,py,6,0,Math.PI*2);c.fill();c.shadowBlur=0;
+    c.fillStyle="#b8efff";c.font="10px monospace";c.fillText("SEBOKENG GRID",7,13);
+}
+
 // GAME LOOP
 
 const clock = new THREE.Clock();
@@ -1122,6 +1168,7 @@ function animate() {
     camera.position.lerp(camPos, 1 - Math.exp(-5.5 * dt));
     camera.lookAt(desired);
 
+    updateTechDisplay();
     renderer.render(scene, camera);
 
 }
