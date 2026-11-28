@@ -1,0 +1,278 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const TAXI_SCRIPT = preload("res://scripts/taxi.gd")
+const JOYSTICK_SCRIPT = preload("res://scripts/touch_joystick.gd")
+
+var player: CharacterBody3D
+var sedan: Node3D
+var follow_camera: Camera3D
+var minimap_camera: Camera3D
+var joystick: Control
+var sprint_button: Button
+var map_arrow: Label
+var map_viewport: SubViewport
+
+func _ready() -> void:
+	_build_environment()
+	_build_ground_and_road()
+	_build_mall_blockout()
+	_build_player()
+	_build_sedan_blockout()
+	_spawn_traffic()
+	_build_hud()
+	_build_minimap()
+
+func _process(delta: float) -> void:
+	if player == null:
+		return
+	var target := player.global_position + Vector3(0, 4.0, 8.5)
+	follow_camera.global_position = follow_camera.global_position.lerp(target, minf(delta * 5.0, 1.0))
+	follow_camera.look_at(player.global_position + Vector3(0, 1.2, 0), Vector3.UP)
+	minimap_camera.global_position = player.global_position + Vector3(0, 75, 0)
+	map_arrow.rotation = -player.rotation.y
+
+func _build_environment() -> void:
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.18, 0.42, 0.72)
+	sky_material.sky_horizon_color = Color(0.68, 0.82, 0.94)
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.72, 0.76, 0.82)
+	environment.ambient_light_energy = 0.7
+	world.environment = environment
+	add_child(world)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -28, 0)
+	sun.light_energy = 1.15
+	add_child(sun)
+
+func _build_ground_and_road() -> void:
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "GroundCollision"
+	var ground_shape := CollisionShape3D.new()
+	var ground_box := BoxShape3D.new()
+	ground_box.size = Vector3(400, 1, 400)
+	ground_shape.shape = ground_box
+	ground_shape.position.y = -0.5
+	ground_body.add_child(ground_shape)
+	add_child(ground_body)
+
+	var ground := MeshInstance3D.new()
+	var ground_mesh := PlaneMesh.new()
+	ground_mesh.size = Vector2(400, 400)
+	ground.mesh = ground_mesh
+	ground.material_override = _material(Color(0.24, 0.34, 0.22))
+	add_child(ground)
+
+	_add_box("R553_Golden_Highway", Vector3(24, 0.12, 300), Vector3(0, 0.03, 0), Color(0.12, 0.13, 0.14))
+	_add_box("Centre_Yellow_Line", Vector3(0.22, 0.025, 300), Vector3(0, 0.105, 0), Color(0.98, 0.77, 0.08))
+	for x in [-8.0, 8.0]:
+		_add_box("Lane_Edge_Line", Vector3(0.12, 0.025, 300), Vector3(x, 0.105, 0), Color(0.9, 0.9, 0.82))
+	for x in [-17.0, 17.0]:
+		_add_box("Roadside_Footpath", Vector3(10, 0.28, 300), Vector3(x, 0.14, 0), Color(0.48, 0.49, 0.48))
+
+func _build_mall_blockout() -> void:
+	_add_box("EVATON_MALL_BLOCKOUT", Vector3(35, 12, 50), Vector3(32, 6, -30), Color(0.72, 0.69, 0.62))
+	_add_box("Mall_Front_Glass", Vector3(0.12, 5.0, 24), Vector3(14.4, 4.0, -30), Color(0.12, 0.24, 0.29))
+	_add_box("Mall_Roof_Sign_Blockout", Vector3(20, 1.0, 0.5), Vector3(32, 12.5, -4.8), Color(0.85, 0.82, 0.72))
+
+func _build_player() -> void:
+	player = CharacterBody3D.new()
+	player.name = "Player"
+	player.set_script(PLAYER_SCRIPT)
+	player.position = Vector3(-8, 1.05, 0)
+
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.38
+	capsule.height = 1.8
+	collision.shape = capsule
+	player.add_child(collision)
+
+	# Temporary visible blockout only; replace with a licensed animated human GLB.
+	var body := MeshInstance3D.new()
+	var capsule_mesh := CapsuleMesh.new()
+	capsule_mesh.radius = 0.38
+	capsule_mesh.height = 1.8
+	body.mesh = capsule_mesh
+	body.material_override = _material(Color(0.16, 0.18, 0.22))
+	player.add_child(body)
+	add_child(player)
+
+	follow_camera = Camera3D.new()
+	follow_camera.name = "ThirdPersonCamera"
+	follow_camera.position = Vector3(0, 4, 8.5)
+	follow_camera.current = true
+	add_child(follow_camera)
+	follow_camera.look_at(player.global_position + Vector3(0, 1, 0), Vector3.UP)
+
+func _build_sedan_blockout() -> void:
+	sedan = Node3D.new()
+	sedan.name = "Red_Sedan_Blockout"
+	sedan.position = Vector3(-8, 0, -7)
+	add_child(sedan)
+	_add_box_to(sedan, "Sedan_Body", Vector3(2.0, 0.85, 4.1), Vector3(0, 0.75, 0), Color(0.68, 0.055, 0.045))
+	_add_box_to(sedan, "Sedan_Cabin", Vector3(1.65, 0.75, 2.0), Vector3(0, 1.48, -0.1), Color(0.08, 0.13, 0.17))
+
+func _spawn_traffic() -> void:
+	var configurations := [
+		[-4.5, -105.0, 1.0, 9.0],
+		[-4.5, -25.0, 1.0, 8.0],
+		[-4.5, 65.0, 1.0, 8.5],
+		[4.5, 105.0, -1.0, 9.0],
+		[4.5, 25.0, -1.0, 8.0],
+		[4.5, -65.0, -1.0, 8.5]
+	]
+	for config in configurations:
+		var taxi := Node3D.new()
+		taxi.set_script(TAXI_SCRIPT)
+		taxi.lane_x = config[0]
+		taxi.position.z = config[1]
+		taxi.direction = config[2]
+		taxi.cruise_speed = config[3]
+		taxi.player_ref = player
+		taxi.sedan_ref = sedan
+		add_child(taxi)
+
+func _build_hud() -> void:
+	var hud := CanvasLayer.new()
+	hud.name = "HUD"
+	add_child(hud)
+
+	var title := Label.new()
+	title.text = "NOVAAI STREET LIFE\nEVATON MALL  •  GOLDEN HIGHWAY R553"
+	title.position = Vector2(18, 16)
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.12))
+	hud.add_child(title)
+
+	var cash := Label.new()
+	cash.text = "R 2500\n★★★★★"
+	cash.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cash.position = Vector2(0, 18)
+	cash.anchor_left = 1.0
+	cash.anchor_right = 1.0
+	cash.offset_left = -235
+	cash.offset_right = -125
+	cash.add_theme_font_size_override("font_size", 17)
+	cash.add_theme_color_override("font_color", Color(0.36, 0.95, 0.52))
+	hud.add_child(cash)
+
+	joystick = Control.new()
+	joystick.name = "TouchJoystick"
+	joystick.set_script(JOYSTICK_SCRIPT)
+	joystick.anchor_left = 0.0
+	joystick.anchor_top = 1.0
+	joystick.anchor_right = 0.0
+	joystick.anchor_bottom = 1.0
+	joystick.offset_left = 22
+	joystick.offset_top = -150
+	joystick.offset_right = 150
+	joystick.offset_bottom = -22
+	hud.add_child(joystick)
+	player.joystick = joystick
+
+	sprint_button = Button.new()
+	sprint_button.text = "RUN"
+	sprint_button.anchor_left = 1.0
+	sprint_button.anchor_top = 1.0
+	sprint_button.anchor_right = 1.0
+	sprint_button.anchor_bottom = 1.0
+	sprint_button.offset_left = -105
+	sprint_button.offset_top = -95
+	sprint_button.offset_right = -25
+	sprint_button.offset_bottom = -20
+	sprint_button.button_down.connect(func(): player.sprinting = true)
+	sprint_button.button_up.connect(func(): player.sprinting = false)
+	hud.add_child(sprint_button)
+
+func _build_minimap() -> void:
+	var hud := get_node("HUD") as CanvasLayer
+	map_viewport = SubViewport.new()
+	map_viewport.name = "MinimapViewport"
+	map_viewport.size = Vector2i(256, 256)
+	map_viewport.transparent_bg = false
+	map_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	map_viewport.world_3d = get_viewport().world_3d
+	hud.add_child(map_viewport)
+
+	minimap_camera = Camera3D.new()
+	minimap_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	minimap_camera.size = 48.0
+	minimap_camera.position = Vector3(0, 75, 0)
+	minimap_camera.rotation_degrees = Vector3(-90, 0, 0)
+	minimap_camera.current = true
+	map_viewport.add_child(minimap_camera)
+
+	var ring := Panel.new()
+	ring.name = "MinimapRing"
+	ring.anchor_left = 1.0
+	ring.anchor_right = 1.0
+	ring.offset_left = -112
+	ring.offset_top = 14
+	ring.offset_right = -14
+	ring.offset_bottom = 112
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.02, 0.035, 0.045, 1)
+	style.border_color = Color(0.95, 0.96, 0.98, 0.95)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(50)
+	ring.add_theme_stylebox_override("panel", style)
+	hud.add_child(ring)
+
+	var map_texture := TextureRect.new()
+	map_texture.name = "CircularMap"
+	map_texture.texture = map_viewport.get_texture()
+	map_texture.position = Vector2(4, 4)
+	map_texture.size = Vector2(90, 90)
+	map_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_texture.stretch_mode = TextureRect.STRETCH_SCALE
+	var circle_shader := Shader.new()
+	circle_shader.code = "shader_type canvas_item;\nvoid fragment() { vec2 p = UV - vec2(0.5); if (length(p) > 0.49) { discard; } COLOR = texture(TEXTURE, UV); }"
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = circle_shader
+	map_texture.material = shader_material
+	ring.add_child(map_texture)
+
+	map_arrow = Label.new()
+	map_arrow.text = "▲"
+	map_arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	map_arrow.position = Vector2(34, 30)
+	map_arrow.size = Vector2(30, 34)
+	map_arrow.add_theme_font_size_override("font_size", 25)
+	map_arrow.add_theme_color_override("font_color", Color.WHITE)
+	ring.add_child(map_arrow)
+
+func _add_box(node_name: String, dimensions: Vector3, at: Vector3, color: Color) -> void:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.material_override = _material(color)
+	instance.position = at
+	add_child(instance)
+
+func _add_box_to(parent: Node3D, node_name: String, dimensions: Vector3, at: Vector3, color: Color) -> void:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.material_override = _material(color)
+	instance.position = at
+	parent.add_child(instance)
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	return material
