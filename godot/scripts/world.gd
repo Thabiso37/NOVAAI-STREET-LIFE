@@ -24,6 +24,7 @@ func _ready() -> void:
 	_add_sun_and_sky()
 	_create_materials()
 	_create_ground()
+	_add_location_and_attribution()
 	_start_map_download()
 
 func _make_noise_texture(base_colour: Color, frequency: float, contrast: float) -> NoiseTexture2D:
@@ -198,8 +199,8 @@ func _add_road(points: Array, tags: Dictionary) -> bool:
 		var outer_right_a := Vector3(p1.x - side.x * (width * 0.5 + 1.5), 0.012, p1.y - side.y * (width * 0.5 + 1.5))
 		var outer_left_b := Vector3(p2.x + side.x * (width * 0.5 + 1.5), 0.012, p2.y + side.y * (width * 0.5 + 1.5))
 		var outer_right_b := Vector3(p2.x - side.x * (width * 0.5 + 1.5), 0.012, p2.y - side.y * (width * 0.5 + 1.5))
-		_add_quad(sidewalk_mesh, left_a, left_b, outer_left_b, outer_left_a, Vector3.UP)
-		_add_quad(sidewalk_mesh, outer_right_a, outer_right_b, right_b, right_a, Vector3.UP)
+		_add_quad(sidewalk_mesh, outer_left_a, outer_left_b, left_b, left_a, Vector3.UP)
+		_add_quad(sidewalk_mesh, right_a, right_b, outer_right_b, outer_right_a, Vector3.UP)
 
 		# Dashed centre line on the larger public roads.
 		if highway in ["primary", "trunk", "secondary", "tertiary"]:
@@ -415,3 +416,19 @@ func _add_sun_and_sky() -> void:
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = env
 	add_child(world_environment)
+
+func _add_location_and_attribution() -> void:
+	# Verified map anchor: Evaton Mall at Easton Road and Golden Highway.
+	_add_world_label("EVATON MALL  |  EASTON ROAD × GOLDEN HIGHWAY", Vector2.ZERO, 13.0, 1.35)
+	var overlay := CanvasLayer.new()
+	overlay.name = "MapDataAttribution"
+	var attribution := Label.new()
+	attribution.text = "Map data © OpenStreetMap contributors"
+	attribution.position = Vector2(12.0, 10.0)
+	attribution.add_theme_font_size_override("font_size", 12)
+	attribution.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.88))
+	attribution.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
+	attribution.add_theme_constant_override("shadow_offset_x", 1)
+	attribution.add_theme_constant_override("shadow_offset_y", 1)
+	overlay.add_child(attribution)
+	add_child(overlay)
