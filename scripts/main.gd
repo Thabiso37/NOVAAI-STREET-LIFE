@@ -17,6 +17,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_ground_and_road()
 	_build_town_streets()
+	_build_neighbourhood()
 	_build_mall_blockout()
 	_build_player()
 	_build_sedan_blockout()
@@ -97,6 +98,81 @@ func _build_town_streets() -> void:
 		_add_box("Town_Street_Sidewalk", Vector3(3, 0.24, 220), Vector3(x, 0.12, 0), Color(0.48, 0.49, 0.48))
 	for z in [-88.0, -76.0, -28.0, -16.0, 32.0, 44.0, 92.0, 104.0]:
 		_add_box("Side_Street_Sidewalk", Vector3(126, 0.24, 2), Vector3(0, 0.12, z), Color(0.48, 0.49, 0.48))
+
+func _build_neighbourhood() -> void:
+	# Low-rise South African-style homes beside the local street grid.
+	var house_positions := [
+		Vector3(-76, 0, -66), Vector3(-76, 0, -6), Vector3(-76, 0, 54), Vector3(-76, 0, 114),
+		Vector3(76, 0, -66), Vector3(76, 0, -6), Vector3(76, 0, 54), Vector3(76, 0, 114),
+		Vector3(-39, 0, -103), Vector3(39, 0, -103), Vector3(-39, 0, 119), Vector3(39, 0, 119)
+	]
+	var house_colors := [Color(0.72, 0.62, 0.49), Color(0.66, 0.70, 0.68), Color(0.76, 0.72, 0.60), Color(0.61, 0.64, 0.72)]
+	for i in range(house_positions.size()):
+		var p: Vector3 = house_positions[i]
+		var wall_color: Color = house_colors[i % house_colors.size()]
+		_add_box("Neighbourhood_House", Vector3(15, 5.2, 12), p + Vector3(0, 2.6, 0), wall_color)
+		_add_box("House_Flat_Roof", Vector3(16, 0.55, 13), p + Vector3(0, 5.45, 0), Color(0.24, 0.25, 0.27))
+		_add_box("House_Front_Door", Vector3(0.12, 2.1, 1.15), p + Vector3(7.58, 1.1, 1.2), Color(0.25, 0.16, 0.10))
+		_add_box("House_Window", Vector3(0.14, 1.25, 2.1), p + Vector3(7.6, 2.7, -3.0), Color(0.12, 0.28, 0.36))
+		_add_box("House_Yard_Wall", Vector3(17, 1.0, 0.35), p + Vector3(0, 0.5, 7.0), Color(0.56, 0.55, 0.51))
+		_add_box("House_Gate", Vector3(3.2, 1.35, 0.18), p + Vector3(0, 0.68, 7.2), Color(0.20, 0.22, 0.23))
+	# Small corner shops near the side-road junctions.
+	for shop_data in [
+		[Vector3(-43, 0, -22), Color(0.78, 0.68, 0.42), "SPAZA SHOP"],
+		[Vector3(43, 0, 38), Color(0.62, 0.70, 0.62), "GENERAL DEALER"]
+	]:
+		var shop_pos: Vector3 = shop_data[0]
+		var shop_color: Color = shop_data[1]
+		_add_box("Local_Shop_Building", Vector3(13, 5.5, 11), shop_pos + Vector3(0, 2.75, 0), shop_color)
+		_add_box("Shop_Front_Window", Vector3(0.15, 1.8, 4.0), shop_pos + Vector3(6.6, 2.5, 0), Color(0.10, 0.25, 0.32))
+		_add_box("Shop_Signboard", Vector3(0.25, 1.0, 7.0), shop_pos + Vector3(6.8, 5.0, 0), Color(0.10, 0.24, 0.18))
+	# Streetlights at regular intervals along the main local roads.
+	for x in [-50.0, 50.0]:
+		for z in [-90.0, -30.0, 30.0, 90.0]:
+			_add_box("Streetlight_Pole", Vector3(0.18, 6.0, 0.18), Vector3(x, 3.0, z), Color(0.20, 0.21, 0.22))
+			_add_box("Streetlight_Arm", Vector3(1.5, 0.16, 0.16), Vector3(x + 0.65, 5.85, z), Color(0.20, 0.21, 0.22))
+			_add_box("Streetlight_Lamp", Vector3(0.75, 0.18, 0.42), Vector3(x + 1.3, 5.75, z), Color(0.95, 0.86, 0.55))
+	# Road signs: simple South African-style green direction boards and stop signs.
+	_add_box("Street_Sign_Pole", Vector3(0.16, 3.4, 0.16), Vector3(-12, 1.7, -78), Color(0.22, 0.23, 0.23))
+	_add_box("Street_Sign_Board", Vector3(0.18, 1.1, 4.2), Vector3(-12, 3.0, -78), Color(0.04, 0.30, 0.16))
+	_add_box("Stop_Sign_Pole", Vector3(0.14, 2.5, 0.14), Vector3(13, 1.25, 40), Color(0.22, 0.23, 0.23))
+	_add_box("Stop_Sign_Board", Vector3(0.2, 1.0, 1.0), Vector3(13, 2.35, 40), Color(0.78, 0.08, 0.06))
+	# Parked cars and simple pedestrian blockout figures.
+	_add_parked_car(Vector3(-43, 0, -48), Color(0.72, 0.12, 0.08))
+	_add_parked_car(Vector3(43, 0, 78), Color(0.12, 0.20, 0.62))
+	for person_data in [
+		[Vector3(-28, 0, -18), Color(0.20, 0.25, 0.65)],
+		[Vector3(28, 0, 43), Color(0.62, 0.22, 0.14)],
+		[Vector3(-31, 0, 88), Color(0.16, 0.42, 0.26)],
+		[Vector3(31, 0, -73), Color(0.55, 0.38, 0.18)]
+	]:
+		var person_pos: Vector3 = person_data[0]
+		var clothing: Color = person_data[1]
+		_add_box("Pedestrian_Torso_Blockout", Vector3(0.65, 1.0, 0.38), person_pos + Vector3(0, 1.05, 0), clothing)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.25
+		head_mesh.height = 0.5
+		head.mesh = head_mesh
+		head.material_override = _material(Color(0.48, 0.32, 0.23))
+		head.position = person_pos + Vector3(0, 1.75, 0)
+		add_child(head)
+
+func _add_parked_car(at: Vector3, paint: Color) -> void:
+	_add_box("Parked_Car_Body", Vector3(2.0, 0.8, 4.0), at + Vector3(0, 0.7, 0), paint)
+	_add_box("Parked_Car_Cabin", Vector3(1.65, 0.75, 2.0), at + Vector3(0, 1.42, -0.1), Color(0.10, 0.15, 0.18))
+	for wheel_x in [-0.95, 0.95]:
+		for wheel_z in [-1.25, 1.25]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.34
+			wheel_mesh.bottom_radius = 0.34
+			wheel_mesh.height = 0.22
+			wheel.mesh = wheel_mesh
+			wheel.material_override = _material(Color(0.035, 0.035, 0.04))
+			wheel.position = at + Vector3(wheel_x, 0.38, wheel_z)
+			wheel.rotation_degrees.z = 90
+			add_child(wheel)
 
 func _build_mall_blockout() -> void:
 	_add_box("EVATON_MALL_BLOCKOUT", Vector3(35, 12, 50), Vector3(32, 6, -30), Color(0.72, 0.69, 0.62))
