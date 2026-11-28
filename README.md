@@ -25,8 +25,14 @@ Open `godot/project.godot` with Godot 4. The current source foundation includes:
 
 See [godot/assets/README.md](godot/assets/README.md). Use only original or properly licensed assets. Optimise textures, geometry, lighting and level-of-detail for low-end Android devices. GTA V-level graphics cannot be promised on a Samsung Galaxy A02s.
 
-## Android export
+## Android APK build
 
-An APK still requires Godot 4, the matching Android export templates, Android SDK/JDK setup and a successful export/build test. No paid hosting is required for the source project.
+A manual GitHub Actions workflow is now included at `.github/workflows/android-apk.yml`. It uses the Godot CI container and exports a debug ARM64 APK from `godot/export_presets.cfg`. It is **manual only** and will not start on every commit.
+
+To request a build, open the repository's **Actions** tab, choose **Build NOVAAI STREET LIFE Android APK**, then select **Run workflow**. If GitHub Actions is disabled or the account spending limit blocks runners, the job will not run. A successful job publishes a downloadable APK artifact for 7 days.
+
+The first run must still be checked for Godot import/export errors. This is a debug APK for device testing, not a signed Play Store release. See the official [Godot Android export guide](https://docs.godotengine.org/en/4.3/tutorials/export/exporting_for_android.html).
+
+No paid hosting is required for the source project.
 
 Original project. Not affiliated with Rockstar Games.
