@@ -166,6 +166,18 @@ canvas {
  #tech-panel{width:126px;height:126px} #radar{width:108px;height:108px}
 }
 
+
+/* Compact-screen HUD stacking: prevent the title, balance and radar overlapping. */
+@media(max-width:760px){
+ #game-wallet{top:66px;left:10px;right:auto;width:108px}
+ #game-stars{top:105px;left:12px;right:auto}
+ #help{display:none}
+}
+@media(max-width:380px){
+ #game-wallet{top:62px;left:9px;width:94px}
+ #game-stars{top:98px;left:10px}
+}
+
 </style>
 </head>
 
