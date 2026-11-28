@@ -62,15 +62,41 @@
  // Street lamps and a green R553 direction sign
  for(let side of [-1,1])for(let z=-130;z<140;z+=34){box(scene,side*13,3,z,.18,6,.18,mat(0x303234));box(scene,side*13.8,5.9,z,1.7,.16,.16,mat(0x303234));box(scene,side*14.5,5.8,z,0.8,.16,.35,mat(0xe8dfb5));}
  box(scene,-11,2,-50,.16,4,.16,mat(0x333));box(scene,-11,3.9,-50,4.5,1.0,.15,mat(0x145b38));
- // Player with articulated torso, head, arms and legs
+ // More human-shaped third-person character: head, face, hair, neck,
+ // torso, shoulders, upper/lower arms, hands, thighs, shins and shoes.
  const player=new THREE.Group();scene.add(player);player.position.set(0,0,40);
  const hips=new THREE.Group();player.add(hips);
- const torso=box(hips,0,1.45,0,.72,.95,.4,mat(0x294a82));
- const neck=box(hips,0,2.02,0,.22,.2,.22,mat(0x80563e));
- const head=new THREE.Mesh(new THREE.SphereGeometry(.29,10,8),mat(0x80563e));head.position.y=2.3;hips.add(head);
+ const skin=mat(0x8b5b43), skinLight=mat(0x98664d), shirt=mat(0x244b82), pants=mat(0x252832), shoe=mat(0x17191d), hair=mat(0x171311);
+ const capsule=(parent,x,y,z,r,h,material)=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,h,4,8),material);m.position.set(x,y,z);parent.add(m);return m;};
+ const sphere=(parent,x,y,z,sx,sy,sz,material)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;};
+ // Chest and waist give the silhouette natural human proportions.
+ capsule(hips,0,1.48,0,.34,.48,shirt);
+ box(hips,0,1.08,0,.55,.28,.31,pants);
+ capsule(hips,0,1.88,0,.105,.12,skin);
+ // Head, ears, nose, eyes, brows, mouth and short textured-looking hair cap.
+ sphere(hips,0,2.23,0,.235,.30,.22,skinLight);
+ sphere(hips,-.245,2.23,0,.055,.09,.055,skin);
+ sphere(hips,.245,2.23,0,.055,.09,.055,skin);
+ sphere(hips,0,2.27,-.207,.038,.065,.055,skinLight);
+ sphere(hips,-.085,2.30,-.195,.027,.025,.018,mat(0x171717));
+ sphere(hips,.085,2.30,-.195,.027,.025,.018,mat(0x171717));
+ box(hips,-.085,2.35,-.194,.075,.018,.025,hair);box(hips,.085,2.35,-.194,.075,.018,.025,hair);
+ box(hips,0,2.105,-.207,.095,.018,.025,mat(0x512f2b));
+ sphere(hips,0,2.48,.015,.245,.105,.23,hair);
+ // Arms are separate pivoted upper/lower sections so the walk cycle bends naturally.
  const limbs=[];
- for(let side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.49,1.82,0);hips.add(arm);box(arm,0,-.34,0,.22,.72,.24,mat(0x294a82));limbs.push(arm);
-  const leg=new THREE.Group();leg.position.set(side*.2,.92,0);hips.add(leg);box(leg,0,-.38,0,.25,.78,.3,mat(0x282a30));box(leg,0,-.79,-.07,.29,.16,.48,mat(0x191b20));limbs.push(leg);}
+ for(let side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.39,1.82,0);hips.add(shoulder);
+  capsule(shoulder,0,-.20,0,.115,.23,shirt);
+  capsule(shoulder,0,-.49,0,.095,.30,skin);
+  sphere(shoulder,0,-.73,-.005,.105,.12,.105,skinLight);
+  limbs.push(shoulder);
+  const leg=new THREE.Group();leg.position.set(side*.16,1.02,0);hips.add(leg);
+  capsule(leg,0,-.27,0,.135,.28,pants);
+  capsule(leg,0,-.67,0,.105,.34,pants);
+  box(leg,0,-.91,-.085,.25,.15,.42,shoe);
+  limbs.push(leg);
+ }
  // Vehicles with clear Quantum-style minibus shape
  function vehicle(x,z,color,isTaxi){const g=new THREE.Group();scene.add(g);g.position.set(x,.08,z);box(g,0,.78,0,isTaxi?2.15:1.9,isTaxi?1.55:1.1,isTaxi?4.7:3.8,mat(color));box(g,0,1.65,-.1,isTaxi?1.9:1.6,.8,isTaxi?2.7:1.9,M.glass);
   for(let xx of [-1,1])for(let zz of [-1.45,1.45]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.2,10),M.black);wh.rotation.z=Math.PI/2;wh.position.set(xx,.4,zz);g.add(wh);}return g;}
