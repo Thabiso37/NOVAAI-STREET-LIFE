@@ -15,6 +15,7 @@ func _ready() -> void:
 	_add_action_button(root, "RUN", "run")
 	_add_action_button(root, "ENTER / EXIT", "interact")
 	get_viewport().size_changed.connect(_layout)
+	_layout()
 
 func _add_action_button(root: Control, label: String, action: String) -> void:
 	var button := Button.new()
