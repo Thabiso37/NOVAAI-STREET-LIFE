@@ -15,7 +15,9 @@ Open `godot/project.godot` with Godot 4. The current source foundation includes:
 - Third-person CharacterBody3D movement controller and follow camera.
 - VehicleBody3D driving controller with four wheel physics nodes.
 - Vehicle enter/exit interaction manager.
-- Asset slots for a rigged player, detailed vehicle, Golden Highway district and Evaton Mall exterior.
+- A CC0 sedan GLB downloaded and cached on first launch.
+- A CC0 rigged character with locomotion animations downloaded and cached on first launch.
+- Asset slots for the Golden Highway district and Evaton Mall exterior.
 
 ## Important current limitation
 
