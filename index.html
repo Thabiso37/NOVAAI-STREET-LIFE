@@ -197,7 +197,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.22;
 
 renderer.shadowMap.type =
 THREE.PCFSoftShadowMap;
@@ -224,7 +224,7 @@ sun.position.set(-35, 55, 25);
 
 sun.castShadow = true;
 
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(1536, 1536);\nsun.shadow.bias = -0.00025;
 
 sun.shadow.camera.left = -75;
 sun.shadow.camera.right = 75;
@@ -806,130 +806,55 @@ document.getElementById("help").innerHTML="WASD / arrows • MOVE<br>SHIFT • S
 document.getElementById("message").textContent="Explore Evaton • Find a vehicle • Build your story";
 
 
+// PLAYER CHARACTER — detailed original third-person game character
 const player = new THREE.Group();
-
 scene.add(player);
-
-const skin = mat(0x8b573b);
-const shirt = mat(0x236a78);
-const pants = mat(0x303747);
-const shoe = mat(0x242424);
-
-
-// BODY
-
-const torso = new THREE.Mesh(
-    new THREE.BoxGeometry(0.85, 1.05, 0.43),
-    shirt
-);
-
-torso.position.y = 1.55;
-
-torso.castShadow = true;
-
-player.add(torso);
-
-
-// HEAD
-
-const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.29, 12, 10),
-    skin
-);
-
-head.position.y = 2.28;
-
-head.castShadow = true;
-
-player.add(head);
-
-
-// HAIR
-
-const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(
-        0.3,
-        12,
-        7,
-        0,
-        Math.PI * 2,
-        0,
-        Math.PI * 0.48
-    ),
-    mat(0x171717)
-);
-
-hair.position.y = 2.37;
-
-player.add(hair);
-
-
-// LEGS
-
-const legs = [];
-
-for (const x of [-0.23, 0.23]) {
-
-    const leg = new THREE.Mesh(
-        new THREE.BoxGeometry(
-            0.29,
-            0.78,
-            0.32
-        ),
-        pants
-    );
-
-    leg.position.set(x, 0.68, 0);
-
-    leg.castShadow = true;
-
-    player.add(leg);
-
-    legs.push(leg);
-
-    const foot = new THREE.Mesh(
-        new THREE.BoxGeometry(
-            0.32,
-            0.17,
-            0.48
-        ),
-        shoe
-    );
-
-    foot.position.set(x, 0.18, 0.08);
-
-    player.add(foot);
-
+const skin = new THREE.MeshStandardMaterial({color:0x89563f,roughness:.92});
+const skinLight = new THREE.MeshStandardMaterial({color:0xa66d50,roughness:.9});
+const shirt = new THREE.MeshStandardMaterial({color:0x174f62,roughness:.88});
+const shirtDark = new THREE.MeshStandardMaterial({color:0x103847,roughness:.9});
+const pants = new THREE.MeshStandardMaterial({color:0x242d39,roughness:.95});
+const shoe = new THREE.MeshStandardMaterial({color:0x171b20,roughness:.82});
+const sole = new THREE.MeshStandardMaterial({color:0xaaa9a2,roughness:.9});
+const hairMat = new THREE.MeshStandardMaterial({color:0x151515,roughness:1});
+const eyeMat = new THREE.MeshStandardMaterial({color:0x171311,roughness:.5});
+function characterMesh(parent,geometry,material,x,y,z){
+ const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
-
-
-// ARMS
-
-const arms = [];
-
-for (const x of [-0.57, 0.57]) {
-
-    const arm = new THREE.Mesh(
-        new THREE.BoxGeometry(
-            0.23,
-            0.78,
-            0.25
-        ),
-        skin
-    );
-
-    arm.position.set(x, 1.55, 0);
-
-    arm.castShadow = true;
-
-    player.add(arm);
-
-    arms.push(arm);
-
+characterMesh(player,new THREE.CapsuleGeometry(.43,.55,5,12),shirt,0,1.48,0);
+characterMesh(player,new THREE.BoxGeometry(.66,.28,.39),shirtDark,0,1.05,0);
+characterMesh(player,new THREE.BoxGeometry(.67,.09,.4),pants,0,.88,0);
+characterMesh(player,new THREE.CylinderGeometry(.13,.15,.2,10),skin,0,1.88,0);
+characterMesh(player,new THREE.SphereGeometry(.255,20,16),skin,0,2.17,.015);
+characterMesh(player,new THREE.SphereGeometry(.26,16,10,0,Math.PI*2,0,Math.PI*.53),hairMat,0,2.25,-.005);
+characterMesh(player,new THREE.BoxGeometry(.34,.09,.16),hairMat,0,2.36,.015);
+for(const x of [-.265,.265]) characterMesh(player,new THREE.SphereGeometry(.065,10,8),skin,x,2.16,0);
+characterMesh(player,new THREE.ConeGeometry(.055,.12,8),skinLight,0,2.12,.25);
+for(const x of [-.095,.095]){
+ characterMesh(player,new THREE.SphereGeometry(.026,8,8),eyeMat,x,2.19,.235);
+ characterMesh(player,new THREE.BoxGeometry(.075,.025,.025),hairMat,x,2.245,.22);
 }
-
-player.position.set(11, 0, 23);
-
+characterMesh(player,new THREE.BoxGeometry(.13,.025,.025),skinLight,0,2.02,.23);
+characterMesh(player,new THREE.TorusGeometry(.16,.035,6,16),shirtDark,0,1.82,.02).rotation.x=Math.PI/2;
+characterMesh(player,new THREE.BoxGeometry(.045,.35,.018),shirtDark,0,1.52,.424);
+for(const x of [-.22,.22]) characterMesh(player,new THREE.BoxGeometry(.12,.16,.025),shirtDark,x,1.35,.405);
+const legs=[];
+for(const x of [-.19,.19]){
+ const pivot=new THREE.Group();pivot.position.set(x,.88,0);player.add(pivot);
+ characterMesh(pivot,new THREE.CapsuleGeometry(.135,.49,4,10),pants,0,-.31,0);
+ characterMesh(pivot,new THREE.BoxGeometry(.28,.12,.43),shoe,0,-.68,.09);
+ characterMesh(pivot,new THREE.BoxGeometry(.29,.045,.44),sole,0,-.735,.09);
+ legs.push(pivot);
+}
+const arms=[];
+for(const x of [-.53,.53]){
+ const pivot=new THREE.Group();pivot.position.set(x,1.7,0);player.add(pivot);
+ characterMesh(pivot,new THREE.CapsuleGeometry(.105,.48,4,10),shirt,0,-.27,0);
+ characterMesh(pivot,new THREE.CapsuleGeometry(.085,.3,4,9),skin,0,-.64,.015);
+ characterMesh(pivot,new THREE.SphereGeometry(.095,10,8),skin,0,-.84,.025);
+ arms.push(pivot);
+}
+player.position.set(11,0,23);
 
 // INPUT
 
@@ -1175,6 +1100,31 @@ for (const x of [-0.68, 0.68]) {
     vehicle.add(tailLamp);
 }
 
+
+// Detailed exterior pass: grille, separate glass, mirrors, door trim and lamps.
+const grilleMat=new THREE.MeshStandardMaterial({color:0x11171c,metalness:.45,roughness:.42});
+const chromeMat=new THREE.MeshStandardMaterial({color:0xaeb8bd,metalness:.8,roughness:.25});
+const detailGlass=new THREE.MeshStandardMaterial({color:0x315264,metalness:.18,roughness:.2});
+function carPart(w,h,d,material,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);m.castShadow=true;vehicle.add(m);return m;
+}
+carPart(1.0,.22,.055,grilleMat,0,.94,2.105);
+for(const x of [-.68,.68]){
+ carPart(.5,.22,.08,new THREE.MeshStandardMaterial({color:0xfff2cc,emissive:0x554522}),x,1.08,2.12);
+ carPart(.42,.2,.08,new THREE.MeshStandardMaterial({color:0xc71922,emissive:0x330000}),x,1.08,-2.12);
+ carPart(.16,.12,.22,vehicleTrim,x*1.55,1.42,.45);
+ carPart(.12,.1,.25,detailGlass,x*1.55,1.44,.45);
+}
+carPart(1.48,.58,.045,detailGlass,0,1.72,1.0);
+carPart(1.42,.55,.045,detailGlass,0,1.7,-1.18);
+for(const side of [-1,1]){
+ for(const z of [-.72,.45]) carPart(.035,.48,.9,detailGlass,side*.846,1.72,z);
+ carPart(.025,.56,.025,chromeMat,side*1.035,1.05,-.15);
+ carPart(.035,.035,.58,chromeMat,side*1.04,1.0,-.25);
+ carPart(.12,.08,.22,vehicleTrim,side*1.05,1.34,.72);
+}
+carPart(.72,.2,.035,chromeMat,0,.72,-2.205);
 vehicle.position.set(15, 0, 23);
 scene.add(vehicle);
 
@@ -1257,7 +1207,7 @@ function updateTechDisplay() {
 const clock = new THREE.Clock();
 
 const cameraOffset =
-new THREE.Vector3(0, 5.5, 9.5);
+new THREE.Vector3(0, 4.2, 7.8);
 
 const desired = new THREE.Vector3();
 
@@ -1393,7 +1343,7 @@ function animate() {
     followOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraYaw);
     const camPos = desired.clone().add(followOffset);
 
-    camera.position.lerp(camPos, 1 - Math.exp(-5.5 * dt));
+    camera.position.lerp(camPos, 1 - Math.exp(-7.0 * dt));
     camera.lookAt(desired);
 
     updateTechDisplay();
