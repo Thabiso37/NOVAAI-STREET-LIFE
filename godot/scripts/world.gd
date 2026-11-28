@@ -1,16 +1,26 @@
 extends Node3D
-## Asset-driven world loader. No fake box buildings are generated.
-## Put original/licensed GLB models in res://assets/world/ and assign paths below.
+## Loads detailed, licensed GLB world assets. No box-building substitutes are generated.
 
-@export_file("*.glb", "*.gltf") var golden_highway_scene := "res://assets/world/golden_highway_district.glb"
-@export_file("*.glb", "*.gltf") var evaton_mall_scene := "res://assets/world/evaton_mall_exterior.glb"
+@export_file("*.glb") var golden_highway_scene := "res://assets/world/golden_highway_district.glb"
+@export_file("*.glb") var evaton_mall_scene := "res://assets/world/evaton_mall_exterior.glb"
 @export var load_reference_environment := true
 
 func _ready() -> void:
+	_add_ground_collision()
 	_load_asset(golden_highway_scene, "Golden Highway district")
 	_load_asset(evaton_mall_scene, "Evaton Mall exterior")
 	if load_reference_environment:
 		_add_sun_and_sky()
+
+func _add_ground_collision() -> void:
+	var ground := StaticBody3D.new()
+	ground.name = "TemporaryTerrainCollision"
+	var shape := CollisionShape3D.new()
+	var plane := WorldBoundaryShape3D.new()
+	shape.shape = plane
+	ground.add_child(shape)
+	add_child(ground)
+	push_warning("Only a temporary flat collision surface is active; the detailed Gauteng map asset is still required.")
 
 func _load_asset(path: String, label: String) -> void:
 	if not ResourceLoader.exists(path):
@@ -18,8 +28,7 @@ func _load_asset(path: String, label: String) -> void:
 		return
 	var packed := load(path) as PackedScene
 	if packed:
-		var instance := packed.instantiate()
-		add_child(instance)
+		add_child(packed.instantiate())
 		print("Loaded world asset: ", label)
 
 func _add_sun_and_sky() -> void:
