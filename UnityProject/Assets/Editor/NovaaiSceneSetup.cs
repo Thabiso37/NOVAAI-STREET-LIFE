@@ -12,11 +12,6 @@ public static class NovaaiSceneSetup
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         scene.name = "Sonderwater_Starter";
 
-        var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        ground.name = "Ground";
-        ground.transform.localScale = new Vector3(20f, 1f, 40f);
-        ground.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(0.27f, 0.34f, 0.22f));
-
         var street = new GameObject("Sonderwater R553 Street Greybox");
         street.AddComponent<SebokengStreetBlockout>();
 
