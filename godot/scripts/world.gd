@@ -36,12 +36,9 @@ func _make_noise_texture(base_colour: Color, frequency: float, contrast: float) 
 	var gradient := Gradient.new()
 	gradient.set_color(0, base_colour.darkened(contrast))
 	gradient.set_color(1, base_colour.lightened(contrast))
-	var colour_ramp := GradientTexture1D.new()
-	colour_ramp.gradient = gradient
-	colour_ramp.width = 256
 	var texture := NoiseTexture2D.new()
 	texture.noise = noise
-	texture.color_ramp = colour_ramp
+	texture.color_ramp = gradient
 	texture.width = 256
 	texture.height = 256
 	texture.seamless = true
