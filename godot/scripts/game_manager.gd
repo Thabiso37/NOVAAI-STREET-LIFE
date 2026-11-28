@@ -34,6 +34,7 @@ func toggle_vehicle() -> void:
 		var pivot := player.get_node_or_null("CameraPivot") as Node3D
 		if pivot:
 			pivot.position = Vector3(0.0, 1.5, 0.0)
+			pivot.rotation = Vector3.ZERO
 		player.visible = true
 		player.set_physics_process(true)
 
