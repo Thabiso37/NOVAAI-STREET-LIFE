@@ -5,8 +5,17 @@ class_name StreetLifePlayer
 @export var sprint_speed := 6.4
 @export var acceleration := 18.0
 @export var turn_speed := 9.0
+@export_file("*.glb") var character_model := "res://assets/characters/player.glb"
 @onready var camera_pivot: Node3D = $CameraPivot
 var mobile_move := Vector2.ZERO
+
+func _ready() -> void:
+	if ResourceLoader.exists(character_model):
+		var packed := load(character_model) as PackedScene
+		if packed:
+			add_child(packed.instantiate())
+	else:
+		push_warning("Rigged player model not installed: " + character_model)
 
 func _physics_process(delta: float) -> void:
 	var input_2d := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
