@@ -250,7 +250,6 @@ scene.add(townGroup);
 
 // BUILDING OBJECTS
 
-let environmentGroup = scene;
 
 function box(w, h, d, color, x, y, z) {
 
@@ -585,10 +584,10 @@ function tree(x, z) {
 
 
 // REAL SEBOKENG STREET MAP — OpenStreetMap contributors
-// Map centre: Sebokeng, Gauteng (-26.56028, 27.8625)
+// Map centre: Sebokeng / Sonderwater area, Gauteng (-26.56028, 27.8625)
 const REAL_MAP = {
-    lat: -26.5751,
-    lon: 27.8530,
+    lat: -26.56028,
+    lon: 27.8625,
     metresToGame: 0.085,
     radius: 1150
 };
@@ -675,7 +674,7 @@ async function loadRealSebokeng() {
         else if(el.tags && el.tags.building) { addOSMBuilding(el); buildingCount++; }
     }
     if(roadCount===0) throw new Error("No mapped streets returned for this area");
-    townGroup.visible=false;\n    environmentGroup = realTown;
+    townGroup.visible=false;
     mapStatus.textContent="SEBOKENG REAL MAP • "+roadCount+" ROAD FEATURES • "+buildingCount+" BUILDING FOOTPRINTS";
     document.querySelector("#hud small").textContent="SEBOKENG • REAL STREET MAP";
     document.getElementById("message").textContent="Real Sebokeng street layout loaded • OpenStreetMap data";
