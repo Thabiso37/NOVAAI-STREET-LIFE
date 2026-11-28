@@ -28,7 +28,7 @@ func _on_model_download_completed(result: int, response_code: int, _headers: Pac
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
 		push_warning("Vehicle model download failed (HTTP %s). The car model is not available offline yet." % response_code)
 		return
-	DirAccess.make_dir_recursive_absolute("user://assets")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://assets"))
 	var file := FileAccess.open("user://assets/novaai_sedan.glb", FileAccess.WRITE)
 	if file:
 		file.store_buffer(body)
