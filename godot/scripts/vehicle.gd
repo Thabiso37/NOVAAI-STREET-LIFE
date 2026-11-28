@@ -5,7 +5,16 @@ class_name StreetLifeVehicle
 @export var brake_power := 35.0
 @export var steering_limit := 0.42
 @export var steering_response := 3.0
+@export_file("*.glb") var vehicle_model := "res://assets/vehicles/south_african_sedan.glb"
 var driver_active := false
+
+func _ready() -> void:
+	if ResourceLoader.exists(vehicle_model):
+		var packed := load(vehicle_model) as PackedScene
+		if packed:
+			add_child(packed.instantiate())
+	else:
+		push_warning("Detailed vehicle model not installed: " + vehicle_model)
 
 func set_driver_active(active: bool) -> void:
 	driver_active = active
