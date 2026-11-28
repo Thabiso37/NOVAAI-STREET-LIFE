@@ -18,9 +18,6 @@ func _ready() -> void:
 		add_child(vehicle)
 		vehicle.global_position = $VehicleSpawn.global_position
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact"):
-		toggle_vehicle()
 
 func toggle_vehicle() -> void:
 	if not is_instance_valid(player) or not is_instance_valid(vehicle):
@@ -38,6 +35,8 @@ func toggle_vehicle() -> void:
 		player.set_physics_process(true)
 
 func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("interact"):
+		toggle_vehicle()
 	if driving and is_instance_valid(player) and is_instance_valid(vehicle):
 		var camera := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
 		if camera:
