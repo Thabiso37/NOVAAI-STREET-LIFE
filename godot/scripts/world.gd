@@ -19,8 +19,8 @@ var _building_materials: Array[StandardMaterial3D] = []
 
 func _ready() -> void:
 	_add_sun_and_sky()
-	_create_ground()
 	_create_materials()
+	_create_ground()
 	_start_map_download()
 
 func _create_materials() -> void:
