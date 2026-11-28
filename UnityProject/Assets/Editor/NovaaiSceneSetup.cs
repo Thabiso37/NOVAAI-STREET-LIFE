@@ -22,11 +22,13 @@ public static class NovaaiSceneSetup
 
         var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         player.name = "Player_GREYBOX_REPLACE_WITH_RIGGED_CHARACTER";
+        player.tag = "Player";
         player.transform.position = new Vector3(-3f, 1.05f, -8f);
         player.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(0.12f, 0.34f, 0.72f));
         Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
         player.AddComponent<CharacterController>();
         player.AddComponent<ThirdPersonMotor>();
+        player.AddComponent<PlayerVehicleInteraction>();
 
         var cameraObject = new GameObject("Main Camera");
         cameraObject.tag = "MainCamera";
@@ -34,8 +36,7 @@ public static class NovaaiSceneSetup
         camera.fieldOfView = 62f;
         cameraObject.AddComponent<AudioListener>();
         var rig = cameraObject.AddComponent<ThirdPersonCameraRig>();
-        var targetField = typeof(ThirdPersonCameraRig).GetField("target", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-        if (targetField != null) targetField.SetValue(rig, player.transform);
+        rig.SetTarget(player.transform);
         cameraObject.transform.position = player.transform.position + new Vector3(0f, 4f, -7f);
         cameraObject.transform.LookAt(player.transform.position + Vector3.up * 1.2f);
 
@@ -59,7 +60,11 @@ public static class NovaaiSceneSetup
         marker.transform.position = new Vector3(0f, 0.12f, 18f);
         marker.transform.localScale = new Vector3(2.2f, 0.12f, 2.2f);
         marker.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(0.95f, 0.72f, 0.12f));
+        marker.GetComponent<Collider>().isTrigger = true;
         marker.AddComponent<MissionCheckpoint>();
+
+        var wanted = new GameObject("Wanted Level System");
+        wanted.AddComponent<WantedLevelSystem>();
 
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Sonderwater_Starter.unity");
         AssetDatabase.SaveAssets();
