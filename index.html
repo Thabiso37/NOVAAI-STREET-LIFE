@@ -130,6 +130,42 @@ canvas {
 .tech-row{display:flex;justify-content:space-between;margin-top:6px}
 @media(max-width:600px){#tech-panel{top:100px;width:136px;font-size:10px}#radar{width:114px;height:96px}#help{font-size:10px}}
 
+
+/* NOVAAI STREET LIFE — mobile HUD / minimap polish */
+#hud{max-width:calc(100vw - 370px);min-width:250px;background:linear-gradient(110deg,rgba(5,13,25,.94),rgba(5,13,25,.72));border:1px solid #ffffff45;box-shadow:0 5px 18px #0005;backdrop-filter:blur(8px)}
+#hud strong{color:#fff;font-style:italic;font-size:clamp(17px,2.5vw,24px);letter-spacing:.2px}
+#hud small{color:#f4f6fb;font-size:11px;font-weight:800}
+#game-wallet{position:fixed;z-index:12;top:16px;right:194px;min-width:126px;padding:8px 12px;border:1px solid #ffffff55;border-radius:22px;background:rgba(15,20,29,.88);color:#fff;font-size:17px;font-weight:900;text-align:center;box-shadow:0 4px 14px #0004;pointer-events:none}
+#game-wallet span{color:#7dff9b;margin-right:5px}
+#game-stars{position:fixed;z-index:12;top:57px;right:194px;color:#f6c945;font-size:21px;letter-spacing:1px;text-shadow:0 2px 5px #000;pointer-events:none}
+#tech-panel{top:12px;right:12px;width:170px;height:170px;padding:8px;border:3px solid rgba(20,24,31,.9);border-radius:50%;background:rgba(13,18,25,.92);box-shadow:0 5px 20px #0007;overflow:hidden}
+#tech-panel b{position:absolute;z-index:2;top:9px;left:0;right:0;text-align:center;font-size:8px;letter-spacing:1px;color:#fff;text-shadow:0 1px 3px #000}
+#radar{width:148px;height:148px;margin:0 auto;border:0;border-radius:50%;background:#65745c}
+.tech-row{display:none}
+#stick{background:rgba(24,32,45,.42);border:2px solid #ffffff9c;box-shadow:0 4px 16px #0004}
+#knob{background:#ffffff8c;border:2px solid #fff;box-shadow:0 2px 8px #0005}
+#run{background:rgba(25,30,40,.72);border:2px solid #ffffffa8;box-shadow:0 4px 16px #0005;font-size:13px}
+#vehicleButton{background:rgba(25,30,40,.78)!important;border:2px solid #ffffffb8!important;box-shadow:0 4px 16px #0006!important;border-radius:50%!important;width:76px!important;height:76px!important;font-size:10px!important}
+#message{bottom:12px;background:rgba(8,14,23,.78);border:1px solid #ffffff44;color:#fff}
+@media(max-width:760px){
+ #hud{left:9px;top:9px;min-width:0;width:calc(100vw - 164px);max-width:calc(100vw - 164px);padding:8px 10px}
+ #hud strong{font-size:clamp(13px,4vw,18px)} #hud small{font-size:9px}
+ #game-wallet{top:10px;right:151px;min-width:0;width:105px;padding:7px 5px;font-size:13px}
+ #game-stars{top:47px;right:153px;font-size:16px;letter-spacing:0}
+ #tech-panel{top:8px;right:8px;width:136px;height:136px;padding:6px}
+ #tech-panel b{top:7px;font-size:7px} #radar{width:118px;height:118px}
+ #vehicleButton{right:19px!important;bottom:119px!important;width:64px!important;height:64px!important}
+ #run{right:22px;bottom:28px;width:72px;height:72px}
+ #message{max-width:calc(100vw - 30px);white-space:normal;text-align:center}
+}
+@media(max-width:380px){
+ #hud{width:calc(100vw - 145px);max-width:calc(100vw - 145px)}
+ #hud strong{font-size:12px} #hud small{font-size:8px}
+ #game-wallet{right:139px;width:94px;font-size:12px}
+ #game-stars{right:141px;font-size:14px}
+ #tech-panel{width:126px;height:126px} #radar{width:108px;height:108px}
+}
+
 </style>
 </head>
 
@@ -141,6 +177,8 @@ canvas {
     <strong>NOVAAI STREET LIFE</strong>
     <small>EVATON • GOLDEN HIGHWAY R553</small>
 </div>
+<div id="game-wallet"><span>▰</span> R 2500</div>
+<div id="game-stars" aria-label="Five star game rating">★★★★★</div>
 
 <div id="help">
     Start at Evaton Mall<br>
@@ -593,6 +631,7 @@ const REAL_MAP = {
     radius: 1000
 };
 const realTown = new THREE.Group();
+const radarRoadSegments = [];
 scene.add(realTown);
 // Ground for the real mapped Evaton tile. OSM roads/building footprints are
 // drawn over this surface; it is a clean terrain base, not satellite imagery.
@@ -632,6 +671,7 @@ function addOSMRoad(points, highway) {
         const a=geoToWorld(points[i-1].lat,points[i-1].lon);
         const b=geoToWorld(points[i].lat,points[i].lon);
         const dx=b.x-a.x, dz=b.z-a.z, length=Math.hypot(dx,dz);
+        radarRoadSegments.push({ax:a.x,az:a.z,bx:b.x,bz:b.z,width});
         if (length<0.2 || length>80) continue;
         const segment=new THREE.Mesh(new THREE.BoxGeometry(width,0.11,length),material);
         segment.position.set((a.x+b.x)/2,0.015,(a.z+b.z)/2);
@@ -1223,16 +1263,23 @@ function updateTechDisplay() {
     techGrid.textContent = Math.round(target.position.x + 100) + " / " + Math.round(target.position.z + 100);
     const c = radarCtx;
     c.clearRect(0, 0, radar.width, radar.height);
-    c.fillStyle = "#03101d"; c.fillRect(0, 0, radar.width, radar.height);
-    c.strokeStyle = "#12617a"; c.lineWidth = 1;
-    for(let x=0;x<=radar.width;x+=33){c.beginPath();c.moveTo(x,0);c.lineTo(x,radar.height);c.stroke();}
-    for(let y=0;y<=radar.height;y+=28){c.beginPath();c.moveTo(0,y);c.lineTo(radar.width,y);c.stroke();}
-    c.strokeStyle = "#667d89"; c.lineWidth = 7;
-    [[0,112,264,112],[0,28,264,28],[0,196,264,196],[66,0,66,224],[198,0,198,224],[132,0,132,224]].forEach(a=>{c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[2],a[3]);c.stroke();});
-    const px = THREE.MathUtils.clamp((target.position.x+100)/200*radar.width,5,radar.width-5);
-    const py = THREE.MathUtils.clamp((target.position.z+100)/200*radar.height,5,radar.height-5);
-    const vx = (vehicle.position.x+100)/200*radar.width;
-    const vy = (vehicle.position.z+100)/200*radar.height;
+    const cx=radar.width/2, cy=radar.height/2;
+    const mapRadius=Math.min(radar.width,radar.height)*.46;
+    const mapScale=mapRadius/(REAL_MAP.radius*REAL_MAP.metresToGame);
+    c.save(); c.beginPath(); c.arc(cx,cy,mapRadius,0,Math.PI*2); c.clip();
+    c.fillStyle="#78836a"; c.fillRect(0,0,radar.width,radar.height);
+    c.strokeStyle="#a5a58c"; c.lineWidth=1;
+    for(let n=-80;n<=80;n+=20){
+      c.beginPath();c.moveTo(cx+n*mapScale,cy-mapRadius);c.lineTo(cx+n*mapScale,cy+mapRadius);c.stroke();
+      c.beginPath();c.moveTo(cx-mapRadius,cy+n*mapScale);c.lineTo(cx+mapRadius,cy+n*mapScale);c.stroke();
+    }
+    radarRoadSegments.forEach(road=>{
+      c.beginPath();c.moveTo(cx+road.ax*mapScale,cy+road.az*mapScale);c.lineTo(cx+road.bx*mapScale,cy+road.bz*mapScale);
+      c.strokeStyle=road.width>=5?"#42464a":"#d3d0bd";c.lineWidth=Math.max(1.2,road.width*mapScale);c.lineCap="round";c.stroke();
+    });
+    const px=cx+target.position.x*mapScale, py=cy+target.position.z*mapScale;
+    const vx=cx+vehicle.position.x*mapScale, vy=cy+vehicle.position.z*mapScale;
+    c.restore(); c.strokeStyle="#ffffff";c.lineWidth=3;c.beginPath();c.arc(cx,cy,mapRadius,0,Math.PI*2);c.stroke();
     c.fillStyle="#ff5266";c.beginPath();c.arc(vx,vy,6,0,Math.PI*2);c.fill();
     c.fillStyle="#67f5ff";c.shadowColor="#00dfff";c.shadowBlur=12;c.beginPath();c.arc(px,py,6,0,Math.PI*2);c.fill();c.shadowBlur=0;
     c.fillStyle="#b8efff";c.font="10px monospace";c.fillText("EVATON GRID",7,13);
