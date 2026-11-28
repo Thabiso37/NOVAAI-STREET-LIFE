@@ -40,7 +40,7 @@ jobs:
           # Godot 4.3 Android exports target SDK 34. Install the matching
           # platform and build-tools explicitly instead of relying on fallback.
           yes | /usr/lib/android-sdk/cmdline-tools/cmdline-tools/bin/sdkmanager --sdk_root=/usr/lib/android-sdk --licenses || test "$?" -eq 141
-          /usr/lib/android-sdk/cmdline-tools/cmdline-tools/bin/sdkmanager --sdk_root=/usr/lib/android-sdk "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          /usr/lib/android-sdk/cmdline-tools/cmdline-tools/bin/sdkmanager --sdk_root=/usr/lib/android-sdk "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
 
           mkdir -p "$HOME/.config" "$HOME/.local/share/godot/export_templates"
           cp -a /root/.config/godot "$HOME/.config/"
