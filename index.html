@@ -169,10 +169,10 @@ const root = document.getElementById("game");
 
 const scene = new THREE.Scene();
 
-scene.background = new THREE.Color(0x91b9d0);
+scene.background = new THREE.Color(0x8db9d7);
 
 scene.fog = new THREE.Fog(
-    0x91b9d0,
+    0x9bbfd6,
     65,
     175
 );
@@ -694,8 +694,117 @@ loadRealSebokeng().catch(error=>{
     document.getElementById("message").textContent="Evaton map connection unavailable. Check internet and refresh.";
     console.warn("Sebokeng OSM map:",error);
 });
+ 
+// EVATON STREET-LIFE VISUAL PASS
+// Original low-poly game art layered over the geographic street layout.
+// Landmark and ambient traffic are gameplay scenery, not surveyed real-world models.
+const streetArt = new THREE.Group();
+scene.add(streetArt);
 
-// PLAYER CHARACTER
+function artBox(parent, w, h, d, color, x, y, z, roughness=0.85) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+        new THREE.MeshStandardMaterial({color, roughness, metalness:0.04}));
+    m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
+}
+
+// A recognisable mall-style destination landmark for the opening game area.
+const mall = new THREE.Group();
+mall.position.set(-34,0,-34);
+streetArt.add(mall);
+artBox(mall,42,7.5,17,0xd5d0c4,0,3.75,0);
+artBox(mall,43,0.7,17.5,0x555b61,0,7.55,0);
+artBox(mall,43,1.0,1.0,0x303b45,0,6.9,8.4);
+artBox(mall,40,4.0,0.22,0x203747,0,3.2,8.62);
+for(let x=-18;x<=18;x+=6){
+    artBox(mall,4.7,3.4,0.12,0x83b5c5,x,3.25,8.77,0.25);
+    artBox(mall,0.16,3.8,0.18,0xe1e2dd,x+2.4,3.2,8.82);
+}
+artBox(mall,13,1.25,0.3,0x253746,0,6.05,8.9);
+const mallSignCanvas=document.createElement("canvas");
+mallSignCanvas.width=1024; mallSignCanvas.height=160;
+const mallCtx=mallSignCanvas.getContext("2d");
+mallCtx.fillStyle="#182b3a"; mallCtx.fillRect(0,0,1024,160);
+mallCtx.fillStyle="#f5f1e7"; mallCtx.font="bold 94px Arial"; mallCtx.textAlign="center";
+mallCtx.fillText("EVATON MALL",512,112);
+const mallSign=new THREE.Mesh(new THREE.PlaneGeometry(12,1.9),
+ new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(mallSignCanvas)}));
+mallSign.position.set(0,6.1,9.08); mall.add(mallSign);
+artBox(mall,46,0.18,24,0x77766d,0,0.04,1);
+
+// Parking rows and parked traffic
+function makeTrafficCar(x,z,color,scale=1,rotation=0){
+ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotation; g.scale.setScalar(scale); streetArt.add(g);
+ const paint=new THREE.MeshStandardMaterial({color,metalness:0.28,roughness:0.38});
+ const glass=new THREE.MeshStandardMaterial({color:0x263d4a,roughness:0.2,metalness:0.2});
+ artBox(g,2.05,0.62,4.1,0x202326,0,0.62,0);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2,0.72,4),paint); body.position.y=1.02; body.castShadow=true; g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.62,0.78,2.05),glass); cabin.position.set(0,1.67,-0.15); g.add(cabin);
+ for(const wx of [-1.04,1.04]) for(const wz of [-1.3,1.3]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.24,12),new THREE.MeshStandardMaterial({color:0x171717}));
+  wheel.rotation.z=Math.PI/2; wheel.position.set(wx,.46,wz); g.add(wheel);
+ }
+ return g;
+}
+makeTrafficCar(-12,-16,0xb3262d,1.05,0.08);
+makeTrafficCar(8,-17,0xe4e1d8,1,0.02);
+makeTrafficCar(21,-17,0x263d55,1,-0.04);
+makeTrafficCar(-8,3,0xd6a52d,.92,Math.PI/2);
+makeTrafficCar(13,5,0xeeeeea,.92,Math.PI/2);
+
+// Roadside lamps
+for(let z=-70;z<=65;z+=24){
+ for(const x of [-17,17]){
+  artBox(streetArt,.16,5.8,.16,0x454c50,x,2.9,z);
+  artBox(streetArt,2.1,.14,.16,0x454c50,x+(x<0?0.9:-0.9),5.65,z);
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.7,.12,.42),
+   new THREE.MeshBasicMaterial({color:0xffedc4}));
+  lamp.position.set(x+(x<0?1.75:-1.75),5.55,z); streetArt.add(lamp);
+ }
+}
+
+// South African street-side pedestrians: simple animated game characters.
+const pedestrians=[];
+function makePedestrian(x,z,shirtColor){
+ const p=new THREE.Group(); p.position.set(x,0,z); streetArt.add(p);
+ const skinMat=new THREE.MeshStandardMaterial({color:0x75452f,roughness:1});
+ const topMat=new THREE.MeshStandardMaterial({color:shirtColor,roughness:1});
+ const darkMat=new THREE.MeshStandardMaterial({color:0x262b31,roughness:1});
+ const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),skinMat); headMesh.position.y=1.63; p.add(headMesh);
+ artBox(p,.48,.65,.28,shirtColor,0,1.12,0);
+ const legsGroup=new THREE.Group(); legsGroup.position.y=.78; p.add(legsGroup);
+ for(const lx of [-.13,.13]){
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.15,.55,.17),darkMat); leg.position.set(lx,-.25,0); legsGroup.add(leg);
+ }
+ p.userData.legs=legsGroup; p.userData.phase=Math.random()*6.28;
+ pedestrians.push(p);
+}
+[[ -20,12,0x286d9a],[ -15,15,0x9c493a],[18,12,0x376e4a],[23,15,0xc49a32],
+ [-25,-7,0x6a4a8d],[29,-8,0x2f7184],[4,-9,0x9b5938]].forEach(a=>makePedestrian(...a));
+
+// Street-side trees soften the built environment.
+for(const [x,z] of [[-25,24],[26,26],[-27,-4],[31,-37],[-53,-12],[48,18]]){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,2.1,7),new THREE.MeshStandardMaterial({color:0x6d4b32}));
+ trunk.position.set(x,1.05,z); streetArt.add(trunk);
+ const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.55,1),new THREE.MeshStandardMaterial({color:0x477448,roughness:1}));
+ crown.position.set(x,3,z); crown.castShadow=true; streetArt.add(crown);
+}
+
+// Animate ambient pedestrians without adding heavy simulation cost.
+const ambientClock=new THREE.Clock();
+function animatePedestrians(dt){
+ const t=ambientClock.elapsedTime;
+ pedestrians.forEach((p,n)=>{
+  p.position.x += Math.sin(t*.22+n)*dt*.18;
+  p.userData.legs.rotation.x=Math.sin(t*3+p.userData.phase)*.12;
+ });
+}
+
+// Polished cinematic HUD styling
+document.getElementById("hud").style.cssText += ";border-radius:4px 18px 4px 18px;padding:12px 16px";
+document.querySelector("#hud strong").style.cssText += ";font-size:22px;color:#fff;text-shadow:0 2px 10px #000;letter-spacing:1px";
+document.getElementById("help").innerHTML="WASD / arrows • MOVE<br>SHIFT • SPRINT<br>E • ENTER / EXIT VEHICLE";
+document.getElementById("message").textContent="Explore Evaton • Find a vehicle • Build your story";
+
 
 const player = new THREE.Group();
 
@@ -1162,6 +1271,7 @@ function animate() {
         clock.getDelta(),
         0.04
     );
+    animatePedestrians(dt);
 
     let forward =
         (keys.w || keys.arrowup ? 1 : 0)
