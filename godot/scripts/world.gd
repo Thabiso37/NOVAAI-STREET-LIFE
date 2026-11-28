@@ -31,17 +31,31 @@ func _make_noise_texture(base_colour: Color, frequency: float, contrast: float) 
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	noise.frequency = frequency
-	noise.fractal_octaves = 3
+	noise.fractal_octaves = 4
+	noise.fractal_gain = 0.52
+	var gradient := Gradient.new()
+	gradient.set_color(0, base_colour.darkened(contrast))
+	gradient.set_color(1, base_colour.lightened(contrast))
+	var colour_ramp := GradientTexture1D.new()
+	colour_ramp.gradient = gradient
+	colour_ramp.width = 256
 	var texture := NoiseTexture2D.new()
 	texture.noise = noise
+	texture.color_ramp = colour_ramp
 	texture.width = 256
 	texture.height = 256
 	texture.seamless = true
 	return texture
 
+func _apply_world_texture(material: StandardMaterial3D, base_colour: Color, frequency: float, contrast: float, scale: float) -> void:
+	material.albedo_color = Color.WHITE
+	material.albedo_texture = _make_noise_texture(base_colour, frequency, contrast)
+	material.uv1_triplanar = true
+	material.uv1_scale = Vector3.ONE * scale
+
 func _create_materials() -> void:
 	_road_material = StandardMaterial3D.new()
-	_road_material.albedo_color = Color(0.22, 0.22, 0.21)
+	_apply_world_texture(_road_material, Color(0.22, 0.22, 0.21), 0.075, 0.12, 0.32)
 	_road_material.roughness = 1.0
 	_road_material.metallic = 0.0
 
@@ -51,7 +65,7 @@ func _create_materials() -> void:
 	_marking_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	_sidewalk_material = StandardMaterial3D.new()
-	_sidewalk_material.albedo_color = Color(0.48, 0.45, 0.39)
+	_apply_world_texture(_sidewalk_material, Color(0.48, 0.45, 0.39), 0.11, 0.09, 0.24)
 	_sidewalk_material.roughness = 1.0
 
 	_glass_material = StandardMaterial3D.new()
@@ -60,7 +74,7 @@ func _create_materials() -> void:
 	_glass_material.roughness = 0.22
 
 	_ground_material = StandardMaterial3D.new()
-	_ground_material.albedo_color = Color(0.53, 0.43, 0.31)
+	_apply_world_texture(_ground_material, Color(0.53, 0.43, 0.31), 0.045, 0.10, 0.12)
 	_ground_material.roughness = 1.0
 
 	_label_material = StandardMaterial3D.new()
@@ -77,7 +91,7 @@ func _create_materials() -> void:
 	]
 	for colour in facade_colours:
 		var material := StandardMaterial3D.new()
-		material.albedo_color = colour
+		_apply_world_texture(material, colour, 0.12, 0.075, 0.20)
 		material.roughness = 0.94
 		_building_materials.append(material)
 
