@@ -16,6 +16,7 @@ var map_viewport: SubViewport
 func _ready() -> void:
 	_build_environment()
 	_build_ground_and_road()
+	_build_town_streets()
 	_build_mall_blockout()
 	_build_player()
 	_build_sedan_blockout()
@@ -77,6 +78,25 @@ func _build_ground_and_road() -> void:
 		_add_box("Lane_Edge_Line", Vector3(0.12, 0.025, 300), Vector3(x, 0.105, 0), Color(0.9, 0.9, 0.82))
 	for x in [-17.0, 17.0]:
 		_add_box("Roadside_Footpath", Vector3(10, 0.28, 300), Vector3(x, 0.14, 0), Color(0.48, 0.49, 0.48))
+
+func _build_town_streets() -> void:
+	# Local streets branching off the R553 to begin the surrounding Evaton-style town grid.
+	for x in [-58.0, 58.0]:
+		_add_box("Town_Parallel_Street", Vector3(10, 0.14, 220), Vector3(x, 0.04, 0), Color(0.16, 0.17, 0.18))
+		for edge_x in [x - 4.6, x + 4.6]:
+			_add_box("Town_Street_Edge_Line", Vector3(0.12, 0.025, 220), Vector3(edge_x, 0.12, 0), Color(0.88, 0.88, 0.82))
+		for z in [-82.0, -22.0, 38.0, 98.0]:
+			_add_box("Side_Street_Connection", Vector3(126, 0.14, 9), Vector3(0, 0.045, z), Color(0.16, 0.17, 0.18))
+			_add_box("Side_Street_Centre_Marking", Vector3(126, 0.025, 0.12), Vector3(0, 0.13, z), Color(0.86, 0.78, 0.48))
+	# Small road markings at the junctions make the connections readable from street level.
+	for z in [-82.0, -22.0, 38.0, 98.0]:
+		for x in [-12.8, 12.8]:
+			_add_box("Junction_Stop_Line", Vector3(0.35, 0.03, 7.5), Vector3(x, 0.14, z), Color(0.92, 0.92, 0.86))
+	# Sidewalk strips along the new local streets.
+	for x in [-65.0, -51.0, 51.0, 65.0]:
+		_add_box("Town_Street_Sidewalk", Vector3(3, 0.24, 220), Vector3(x, 0.12, 0), Color(0.48, 0.49, 0.48))
+	for z in [-88.0, -76.0, -28.0, -16.0, 32.0, 44.0, 92.0, 104.0]:
+		_add_box("Side_Street_Sidewalk", Vector3(126, 0.24, 2), Vector3(0, 0.12, z), Color(0.48, 0.49, 0.48))
 
 func _build_mall_blockout() -> void:
 	_add_box("EVATON_MALL_BLOCKOUT", Vector3(35, 12, 50), Vector3(32, 6, -30), Color(0.72, 0.69, 0.62))
