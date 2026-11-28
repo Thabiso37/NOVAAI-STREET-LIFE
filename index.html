@@ -635,8 +635,8 @@ function addOSMBuilding(element) {
     const coords=element.geometry.map(p=>geoToWorld(p.lat,p.lon));
     if(coords.length<4) return;
     const shape=new THREE.Shape();
-    shape.moveTo(coords[0].x,coords[0].z);
-    for(let i=1;i<coords.length;i++) shape.lineTo(coords[i].x,coords[i].z);
+    shape.moveTo(coords[0].x,-coords[0].z);
+    for(let i=1;i<coords.length;i++) shape.lineTo(coords[i].x,-coords[i].z);
     shape.closePath();
     const levels=Number(element.tags && (element.tags["building:levels"] || element.tags.levels)) || 1;
     const h=THREE.MathUtils.clamp(levels*2.8,2.8,14);
