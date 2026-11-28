@@ -56,7 +56,7 @@ func _build_quantum_style_taxi() -> void:
 	_box("FrontBumper", Vector3(2.0, 0.18, 0.16), Vector3(0, 0.58, -2.38), black)
 	_box("RearBumper", Vector3(2.0, 0.18, 0.16), Vector3(0, 0.58, 2.38), black)
 	_box("TaxiRouteBoard", Vector3(1.25, 0.18, 0.28), Vector3(0, 2.62, -0.15), trim)
-	rotation.y = PI if direction < 0.0 else 0.0
+	rotation.y = PI if direction > 0.0 else 0.0
 
 func _box(node_name: String, dimensions: Vector3, at: Vector3, material: Material) -> void:
 	var mesh_instance := MeshInstance3D.new()
