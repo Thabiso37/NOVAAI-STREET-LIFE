@@ -1,1 +1,33 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#10284b"><title>NOVAAI STREET LIFE — Golden Highway</title><link rel="stylesheet" href="styles.css"></head><body><canvas id="game" aria-label="NOVAAI STREET LIFE 3D game"></canvas><section id="loading"><div class="panel"><h1>NOVAAI STREET LIFE</h1><p>GOLDEN HIGHWAY • EVATON, GAUTENG</p><p id="status">Building the neighbourhood…</p></div></section><div id="hud" class="hidden"><div id="topbar"><div class="brand"><strong>NOVAAI STREET LIFE</strong><small>YOUR CITY. YOUR STORY.</small></div><div class="location"><b>GOLDEN HIGHWAY</b><br>EVATON MALL DISTRICT</div></div><div id="bottom"><div class="stats">MODE: <b id="mode">ON FOOT</b><br>SPEED: <b id="speed">0 km/h</b><br><span id="coords">EVATON • GAUTENG</span></div><div id="hint" class="hint">Loading controls…</div></div></div><div class="controls"><div class="left-controls"><div id="stick" class="stick" aria-label="Movement joystick"></div><button id="run" class="control small">RUN</button></div><div class="right-controls"><button id="enter" class="control drive">ENTER<br>/ EXIT</button></div></div><script type="module" src="game.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>NovaaI Street Life - Evaton</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="title-hud">
+    <h1>NOVAAI STREET LIFE</h1>
+    <p>📍 EVATON MALL • GOLDEN HIGHWAY R553</p>
+  </div>
+
+  <div id="top-right-hud">
+    <div id="stats-box">
+      <div id="cash">R 2500</div>
+      <div id="stars">★★★★★</div>
+    </div>
+    <canvas id="minimap" width="110" height="110"></canvas>
+  </div>
+
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+  <div id="btn-car" class="action-btn">🚗</div>
+  <div id="btn-punch" class="action-btn">✊</div>
+  <div id="btn-sprint" class="action-btn">🏃</div>
+  <div id="btn-jump" class="action-btn">⬆️</div>
+
+  <script src="https://cloudflare.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="game.js"></script>
+</body>
+</html>
