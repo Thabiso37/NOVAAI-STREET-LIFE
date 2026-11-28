@@ -30,7 +30,7 @@ func _process(delta: float) -> void:
 	follow_camera.global_position = follow_camera.global_position.lerp(target, minf(delta * 5.0, 1.0))
 	follow_camera.look_at(player.global_position + Vector3(0, 1.2, 0), Vector3.UP)
 	minimap_camera.global_position = player.global_position + Vector3(0, 75, 0)
-	map_arrow.rotation = -player.rotation.y
+	map_arrow.rotation = PI - player.rotation.y
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -133,12 +133,12 @@ func _spawn_traffic() -> void:
 	for config in configurations:
 		var taxi := Node3D.new()
 		taxi.set_script(TAXI_SCRIPT)
-		taxi.lane_x = config[0]
+		taxi.set("lane_x", config[0])
 		taxi.position.z = config[1]
-		taxi.direction = config[2]
-		taxi.cruise_speed = config[3]
-		taxi.player_ref = player
-		taxi.sedan_ref = sedan
+		taxi.set("direction", config[2])
+		taxi.set("cruise_speed", config[3])
+		taxi.set("player_ref", player)
+		taxi.set("sedan_ref", sedan)
 		add_child(taxi)
 
 func _build_hud() -> void:
@@ -177,7 +177,7 @@ func _build_hud() -> void:
 	joystick.offset_right = 150
 	joystick.offset_bottom = -22
 	hud.add_child(joystick)
-	player.joystick = joystick
+	player.set("joystick", joystick)
 
 	sprint_button = Button.new()
 	sprint_button.text = "RUN"
@@ -189,8 +189,8 @@ func _build_hud() -> void:
 	sprint_button.offset_top = -95
 	sprint_button.offset_right = -25
 	sprint_button.offset_bottom = -20
-	sprint_button.button_down.connect(func(): player.sprinting = true)
-	sprint_button.button_up.connect(func(): player.sprinting = false)
+	sprint_button.button_down.connect(func(): player.set("sprinting", true))
+	sprint_button.button_up.connect(func(): player.set("sprinting", false))
 	hud.add_child(sprint_button)
 
 func _build_minimap() -> void:
