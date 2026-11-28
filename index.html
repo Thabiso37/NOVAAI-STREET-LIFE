@@ -867,7 +867,7 @@ const trafficRoute=new THREE.CatmullRomCurve3([
  new THREE.Vector3(38,0,-48),new THREE.Vector3(-36,0,-48)
 ],true,"centripetal");
 const movingTraffic=[];
-[[0xb3262d,.02,.105],[0xe4e1d8,.91,.09],[0x31516d,.78,.095]].forEach(([color,progress,speed])=>{
+[[0xb3262d,.02,8.5],[0xe4e1d8,.91,7.6],[0x31516d,.78,8.1]].forEach(([color,progress,speed])=>{
  const car=makeTrafficCar(0,0,color,.88,0);
  car.userData.progress=progress;car.userData.speed=speed;
  const point=trafficRoute.getPointAt(progress),tangent=trafficRoute.getTangentAt(progress);
