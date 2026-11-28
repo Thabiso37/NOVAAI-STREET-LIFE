@@ -1,16 +1,22 @@
+if (typeof THREE === 'undefined') {
+  document.body.innerHTML += '<div style="position:fixed;top:40%;left:10%;right:10%;background:#b91c1c;color:#fff;padding:16px;border-radius:8px;z-index:999;text-align:center;">3D Engine failed to load. Check internet connection and refresh!</div>';
+  throw new Error('THREE not loaded');
+}
+
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
 scene.fog = new THREE.FogExp2(0xdbeafe, 0.0055);
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 450);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.domElement.id = 'game-canvas';
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x78350f, 0.9));
-const sun = new THREE.DirectionalLight(0xffedd5, 1.6);
-sun.position.set(50, 75, 40); sun.castShadow = true; scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x78350f, 1.0));
+const sun = new THREE.DirectionalLight(0xffedd5, 1.5);
+sun.position.set(50, 75, 40);
+scene.add(sun);
 
 function makeSign(bg, fg, l1, l2 = '', sz = 44) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 200;
@@ -42,20 +48,20 @@ mallSign.position.set(19.9, 10.5, -18); mallSign.rotation.y = -Math.PI / 2; scen
 const r553Board = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.4, 0.2), new THREE.MeshBasicMaterial({ map: makeSign('#065f46', '#facc15', 'R553', 'GOLDEN HIGHWAY ↑', 48) }));
 r553Board.position.set(12.5, 4.8, -24); scene.add(r553Board);
 
-const loader = new THREE.GLTFLoader();
-const player = new THREE.Group(); player.position.set(-8.5, 0, 6); scene.add(player);
-loader.load('models/player.glb', (g) => player.add(g.scene), undefined, () => {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.0, 0.4), new THREE.MeshStandardMaterial({ color: 0x111111 })); b.position.y = 1.2;
-  const h = new THREE.Mesh(new THREE.SphereGeometry(0.22), new THREE.MeshStandardMaterial({ color: 0x3d2314 })); h.position.y = 1.92;
-  player.add(b, h);
-});
+const player = new THREE.Group();
+const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.0, 0.4), new THREE.MeshStandardMaterial({ color: 0x111111 })); pBody.position.y = 1.2;
+const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.22), new THREE.MeshStandardMaterial({ color: 0x3d2314 })); pHead.position.y = 1.92;
+const pLegs = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.8, 0.38), new THREE.MeshStandardMaterial({ color: 0x1e293b })); pLegs.position.y = 0.4;
+player.add(pBody, pHead, pLegs);
+player.position.set(-8.5, 0, 6);
+scene.add(player);
 
-const car = new THREE.Group(); car.position.set(-5.2, 0, 3); scene.add(car);
-loader.load('models/sedan.glb', (g) => car.add(g.scene), undefined, () => {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 4.5), new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.6, roughness: 0.2 })); b.position.y = 0.65;
-  const r = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.6, 2.2), new THREE.MeshStandardMaterial({ color: 0x111827 })); r.position.set(0, 1.25, -0.15);
-  car.add(b, r);
-});
+const car = new THREE.Group();
+const cBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 4.5), new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.6, roughness: 0.2 })); cBody.position.y = 0.65;
+const cRoof = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.6, 2.2), new THREE.MeshStandardMaterial({ color: 0x111827 })); cRoof.position.set(0, 1.25, -0.15);
+car.add(cBody, cRoof);
+car.position.set(-5.2, 0, 3);
+scene.add(car);
 
 const taxis = [];
 for (let i = 0; i < 4; i++) {
@@ -67,15 +73,18 @@ for (let i = 0; i < 4; i++) {
 const input = { x: 0, z: 0, sprint: false };
 let inCar = false, carSpeed = 0, velY = 0, grounded = true, joyActive = false;
 const joyZone = document.getElementById('joystick-zone'), joyKnob = document.getElementById('joystick-knob');
-joyZone.addEventListener('touchstart', () => joyActive = true);
+
+joyZone.addEventListener('touchstart', (e) => { e.preventDefault(); joyActive = true; });
 window.addEventListener('touchmove', (e) => {
-  if (!joyActive) return;
-  const t = e.touches, r = joyZone.getBoundingClientRect();
+  if (!joyActive || !e.touches[0]) return;
+  const t = e.touches[0], r = joyZone.getBoundingClientRect();
   let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
   const d = Math.hypot(dx, dy); if (d > 35) { dx = (dx / d) * 35; dy = (dy / d) * 35; }
-  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`; input.x = dx / 35; input.z = dy / 35;
-});
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  input.x = dx / 35; input.z = dy / 35;
+}, { passive: false });
 window.addEventListener('touchend', () => { joyActive = false; joyKnob.style.transform = 'translate(0,0)'; input.x = 0; input.z = 0; });
+
 document.getElementById('btn-car').addEventListener('click', () => {
   if (!inCar && player.position.distanceTo(car.position) < 4.5) { inCar = true; player.visible = false; }
   else if (inCar) { inCar = false; player.visible = true; player.position.copy(car.position).add(new THREE.Vector3(2.2, 0, 0)); }
@@ -83,6 +92,12 @@ document.getElementById('btn-car').addEventListener('click', () => {
 document.getElementById('btn-jump').addEventListener('click', () => { if (!inCar && grounded) { velY = 0.22; grounded = false; } });
 document.getElementById('btn-sprint').addEventListener('touchstart', () => input.sprint = true);
 document.getElementById('btn-sprint').addEventListener('touchend', () => input.sprint = false);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
 const mCtx = document.getElementById('minimap').getContext('2d');
 function animate() {
