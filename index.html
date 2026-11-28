@@ -123,13 +123,13 @@ canvas {
 
 <div id="hud">
     <strong>NOVAAI STREET LIFE</strong>
-    <small>SEBOKENG • FIRST BUILD</small>
+    <small>SEBOKENG • DRIVING UPDATE</small>
 </div>
 
 <div id="help">
     Explore the neighbourhood<br>
     WASD / arrows to move<br>
-    SHIFT to run
+    SHIFT / RUN to sprint<br>E / ENTER CAR near red car
 </div>
 
 <div id="stick">
@@ -139,7 +139,7 @@ canvas {
 <button id="run">RUN</button>
 
 <div id="message">
-    Walk around and explore your neighbourhood
+    Find the red car and press E to drive
 </div>
 
 <script type="module">
@@ -177,6 +177,9 @@ renderer.setPixelRatio(
 renderer.setSize(innerWidth, innerHeight);
 
 renderer.shadowMap.enabled = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 
 renderer.shadowMap.type =
 THREE.PCFSoftShadowMap;
@@ -827,6 +830,155 @@ runButton.addEventListener(
 });
 
 
+
+// ======================================
+// NOVAAI_VEHICLE_SYSTEM_V1
+// Enter/exit and drive the starter vehicle
+// ======================================
+
+let driving = false;
+let carSpeed = 0;
+const vehicle = new THREE.Group();
+const vehiclePaint = new THREE.MeshStandardMaterial({
+    color: 0xb51f25, metalness: 0.35, roughness: 0.32
+});
+const vehicleGlass = new THREE.MeshStandardMaterial({
+    color: 0x172b38, metalness: 0.2, roughness: 0.22
+});
+const vehicleRubber = new THREE.MeshStandardMaterial({
+    color: 0x151515, roughness: 0.95
+});
+const vehicleTrim = new THREE.MeshStandardMaterial({
+    color: 0x252525, roughness: 0.7
+});
+
+// Chassis and body
+const chassis = new THREE.Mesh(
+    new THREE.BoxGeometry(2.15, 0.55, 4.35), vehicleTrim
+);
+chassis.position.y = 0.68;
+chassis.castShadow = true;
+vehicle.add(chassis);
+
+const vehicleBody = new THREE.Mesh(
+    new THREE.BoxGeometry(2.05, 0.62, 4.15), vehiclePaint
+);
+vehicleBody.position.y = 0.98;
+vehicleBody.castShadow = true;
+vehicle.add(vehicleBody);
+
+// Cabin and windows
+const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.68, 0.82, 2.12), vehicleGlass
+);
+cabin.position.set(0, 1.66, -0.12);
+cabin.castShadow = true;
+vehicle.add(cabin);
+
+const bonnet = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, 0.12, 1.05), vehiclePaint
+);
+bonnet.position.set(0, 1.31, 1.43);
+vehicle.add(bonnet);
+
+// Bumpers
+for (const z of [-2.12, 2.12]) {
+    const bumper = new THREE.Mesh(
+        new THREE.BoxGeometry(2.12, 0.18, 0.16), vehicleTrim
+    );
+    bumper.position.set(0, 0.62, z);
+    vehicle.add(bumper);
+}
+
+// Wheels
+const vehicleWheels = [];
+for (const x of [-1.08, 1.08]) {
+    for (const z of [-1.38, 1.38]) {
+        const wheel = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.43, 0.43, 0.28, 18),
+            vehicleRubber
+        );
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, 0.48, z);
+        wheel.castShadow = true;
+        vehicle.add(wheel);
+        vehicleWheels.push(wheel);
+        const hub = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.19, 0.19, 0.295, 12),
+            new THREE.MeshStandardMaterial({color:0x9b9b9b, metalness:0.65, roughness:0.3})
+        );
+        hub.rotation.z = Math.PI / 2;
+        hub.position.copy(wheel.position);
+        vehicle.add(hub);
+    }
+}
+
+// Headlights and tail lamps
+for (const x of [-0.68, 0.68]) {
+    const headlamp = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.2, 0.07),
+        new THREE.MeshBasicMaterial({color:0xfff2c2})
+    );
+    headlamp.position.set(x, 1.02, 2.09);
+    vehicle.add(headlamp);
+
+    const tailLamp = new THREE.Mesh(
+        new THREE.BoxGeometry(0.38, 0.2, 0.07),
+        new THREE.MeshBasicMaterial({color:0xe51b23})
+    );
+    tailLamp.position.set(x, 1.02, -2.09);
+    vehicle.add(tailLamp);
+}
+
+vehicle.position.set(5, 0, 4);
+scene.add(vehicle);
+
+// Mobile enter/exit control
+const vehicleButton = document.createElement("button");
+vehicleButton.id = "vehicleButton";
+vehicleButton.textContent = "ENTER CAR";
+vehicleButton.style.cssText = [
+    "position:fixed", "right:24px", "bottom:130px",
+    "width:100px", "height:58px", "border-radius:14px",
+    "border:2px solid white", "background:#b51f25",
+    "color:white", "font-weight:bold", "font-size:12px",
+    "z-index:20", "touch-action:manipulation"
+].join(";");
+document.body.appendChild(vehicleButton);
+
+function toggleVehicle() {
+    if (driving) {
+        driving = false;
+        player.visible = true;
+        player.position.set(
+            vehicle.position.x - Math.cos(vehicle.rotation.y) * 2.8,
+            0,
+            vehicle.position.z + Math.sin(vehicle.rotation.y) * 2.8
+        );
+        player.rotation.y = vehicle.rotation.y;
+        carSpeed = 0;
+        vehicleButton.textContent = "ENTER CAR";
+        document.getElementById("message").textContent = "You left the car";
+        return;
+    }
+
+    if (player.position.distanceTo(vehicle.position) <= 7) {
+        driving = true;
+        player.visible = false;
+        carSpeed = 0;
+        vehicleButton.textContent = "EXIT CAR";
+        document.getElementById("message").textContent = "W / joystick to drive • S to reverse • E to exit";
+    } else {
+        document.getElementById("message").textContent = "Walk closer to the red car to enter";
+    }
+}
+
+vehicleButton.addEventListener("click", toggleVehicle);
+addEventListener("keydown", event => {
+    if (event.key.toLowerCase() === "e" && !event.repeat) toggleVehicle();
+});
+
+
 // GAME LOOP
 
 const clock = new THREE.Clock();
@@ -881,126 +1033,93 @@ function animate() {
     const speed = fast ? 8.2 : 4.5;
 
 
-    // MOVEMENT
+    // PLAYER OR VEHICLE MOVEMENT
 
-    const moveX =
-        side * Math.cos(player.rotation.y)
-        +
-        forward * Math.sin(player.rotation.y);
+    let moveX = 0;
+    let moveZ = 0;
 
-    const moveZ =
-        forward * Math.cos(player.rotation.y)
-        -
-        side * Math.sin(player.rotation.y);
+    if (driving) {
+        // Smooth acceleration, braking and reverse
+        const accelerating = forward > 0.15;
+        const reversing = forward < -0.15;
+        const acceleration = 15;
 
-    player.position.x +=
-        moveX * speed * dt;
+        if (accelerating) carSpeed += acceleration * dt;
+        else if (reversing) carSpeed -= acceleration * dt;
+        else carSpeed *= Math.pow(0.965, dt * 60);
 
-    player.position.z +=
-        moveZ * speed * dt;
+        carSpeed = THREE.MathUtils.clamp(carSpeed, -10, 27);
 
+        // Steering becomes stronger as the car moves
+        const steerStrength = Math.min(1, Math.abs(carSpeed) / 4);
+        vehicle.rotation.y -= side * dt * 1.65 * steerStrength *
+            (carSpeed >= 0 ? 1 : -1);
 
-    // WORLD LIMITS
+        vehicle.position.x += Math.sin(vehicle.rotation.y) * carSpeed * dt;
+        vehicle.position.z += Math.cos(vehicle.rotation.y) * carSpeed * dt;
 
-    player.position.x =
-        THREE.MathUtils.clamp(
-            player.position.x,
-            -91,
-            91
-        );
+        vehicle.position.x = THREE.MathUtils.clamp(vehicle.position.x, -94, 94);
+        vehicle.position.z = THREE.MathUtils.clamp(vehicle.position.z, -101, 101);
 
-    player.position.z =
-        THREE.MathUtils.clamp(
-            player.position.z,
-            -98,
-            98
-        );
+        vehicleWheels.forEach(wheel => {
+            wheel.rotation.x += carSpeed * dt * 0.85;
+        });
 
+        // Keep the character hidden while seated
+        player.visible = false;
+    } else {
+        moveX =
+            side * Math.cos(player.rotation.y) +
+            forward * Math.sin(player.rotation.y);
 
-    // CHARACTER ANIMATION
+        moveZ =
+            forward * Math.cos(player.rotation.y) -
+            side * Math.sin(player.rotation.y);
 
-    if (moving) {
+        player.position.x += moveX * speed * dt;
+        player.position.z += moveZ * speed * dt;
 
-        const target = Math.atan2(
-            moveX,
-            moveZ
-        );
+        player.position.x = THREE.MathUtils.clamp(player.position.x, -91, 91);
+        player.position.z = THREE.MathUtils.clamp(player.position.z, -98, 98);
 
-        let diff =
-            THREE.MathUtils.euclideanModulo(
-                target -
-                player.rotation.y +
-                Math.PI,
+        // Character movement and walk cycle
+        if (moving) {
+            const target = Math.atan2(moveX, moveZ);
+            let diff = THREE.MathUtils.euclideanModulo(
+                target - player.rotation.y + Math.PI,
                 Math.PI * 2
             ) - Math.PI;
 
-        player.rotation.y +=
-            diff * Math.min(1, dt * 10);
-
-        walkTime +=
-            dt * (fast ? 13 : 8);
-
-        legs[0].rotation.x =
-            Math.sin(walkTime) * 0.55;
-
-        legs[1].rotation.x =
-            -Math.sin(walkTime) * 0.55;
-
-        arms[0].rotation.x =
-            -Math.sin(walkTime) * 0.35;
-
-        arms[1].rotation.x =
-            Math.sin(walkTime) * 0.35;
-
-    } else {
-
-        legs.forEach(l => {
-
-            l.rotation.x =
-            THREE.MathUtils.damp(
-                l.rotation.x,
-                0,
-                8,
-                dt
-            );
-
-        });
-
-        arms.forEach(a => {
-
-            a.rotation.x =
-            THREE.MathUtils.damp(
-                a.rotation.x,
-                0,
-                8,
-                dt
-            );
-
-        });
-
+            player.rotation.y += diff * Math.min(1, dt * 10);
+            walkTime += dt * (fast ? 13 : 8);
+            legs[0].rotation.x = Math.sin(walkTime) * 0.55;
+            legs[1].rotation.x = -Math.sin(walkTime) * 0.55;
+            arms[0].rotation.x = -Math.sin(walkTime) * 0.35;
+            arms[1].rotation.x = Math.sin(walkTime) * 0.35;
+        } else {
+            legs.forEach(leg => {
+                leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, 0, 8, dt);
+            });
+            arms.forEach(arm => {
+                arm.rotation.x = THREE.MathUtils.damp(arm.rotation.x, 0, 8, dt);
+            });
+        }
     }
 
+    // THIRD-PERSON FOLLOW CAMERA
+    const cameraTarget = driving ? vehicle : player;
+    desired.copy(cameraTarget.position);
+    desired.y += driving ? 2.5 : 2.2;
 
-    // FOLLOW CAMERA
+    const cameraYaw = driving ? vehicle.rotation.y : player.rotation.y;
+    const followOffset = driving
+        ? new THREE.Vector3(0, 5.2, -10.5)
+        : cameraOffset.clone();
 
-    desired.copy(player.position);
+    followOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraYaw);
+    const camPos = desired.clone().add(followOffset);
 
-    desired.y += 2.2;
-
-    const offset =
-    cameraOffset.clone().applyAxisAngle(
-        new THREE.Vector3(0, 1, 0),
-        player.rotation.y
-    );
-
-    const camPos =
-    desired.clone().add(offset);
-
-    camera.position.lerp(
-        camPos,
-        1 - Math.exp(-5 * dt)
-    );
-
+    camera.position.lerp(camPos, 1 - Math.exp(-5.5 * dt));
     camera.lookAt(desired);
 
     renderer.render(scene, camera);
