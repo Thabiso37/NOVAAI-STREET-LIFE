@@ -17,11 +17,11 @@ Open `godot/project.godot` with Godot 4. The current source foundation includes:
 - Vehicle enter/exit interaction manager.
 - A CC0 sedan GLB downloaded and cached on first launch.
 - A CC0 rigged character with locomotion animations downloaded and cached on first launch.
-- Asset slots for the Golden Highway district and Evaton Mall exterior.
+- Live OpenStreetMap download for roads and building footprints within 650 metres of Evaton Mall.\n- Road centre markings, roadside pavement strips, building facade-window geometry and mapped place labels.\n- A visible OpenStreetMap contributor attribution overlay and an Evaton Mall / Easton Road / Golden Highway location marker.
 
 ## Important current limitation
 
-**This is the engine and gameplay-code foundation, not a finished playable GTA-style game or an APK.** The realistic GLB character, vehicle and location assets have not yet been added. The asset loader deliberately reports missing assets rather than substituting toy cars or box-shaped buildings. The project has not yet been opened in Godot, exported, or tested on an Android device.
+**This is still a prototype, not a finished GTA-style game or an APK.** The sedan and character are downloaded as licensed GLB models at runtime; the map is generated from OpenStreetMap vector data, not satellite imagery or a 3D scan. Building facades are generated game geometry, not exact photographic reconstructions. The Godot project has not yet been opened in the editor, exported, or tested on an Android device. The previous browser Three.js demo remains a separate prototype and does not automatically update when Godot files change.
 
 ## Asset rules and Android target
 
