@@ -36,3 +36,10 @@ func toggle_vehicle() -> void:
 		player.global_position = vehicle.global_position + vehicle.global_basis.x * 2.0
 		player.visible = true
 		player.set_physics_process(true)
+
+func _process(_delta: float) -> void:
+	if driving and is_instance_valid(player) and is_instance_valid(vehicle):
+		var camera := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+		if camera:
+			camera.global_position = vehicle.global_position + Vector3(0.0, 3.2, 7.5)
+			camera.look_at(vehicle.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
