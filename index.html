@@ -1,1 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NOVAAI STREET LIFE</title>
 
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #91b9d0;
+    font-family: Arial, sans-serif;
+    touch-action: none;
+}
+
+#game {
+    position: fixed;
+    inset: 0;
+}
+
+canvas {
+    display: block;
+}
+
+#hud {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    color: white;
+    background: #111a;
+    padding: 10px 13px;
+    border-radius: 10px;
+    pointer-events: none;
+}
+
+#hud strong {
+    display: block;
+    font-size: 16px;
+    letter-spacing: 1px;
+}
+
+#hud small {
+    font-size: 11px;
+}
+
+#help {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    background: #111a;
+    color: white;
+    padding: 9px 11px;
+    border-radius: 9px;
+    font-size: 12px;
+    text-align: right;
+    pointer-events: none;
+}
+
+#stick {
+    position: fixed;
+    left: 22px;
+    bottom: 25px;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: #ffffff24;
+    border: 2px solid #ffffff88;
+    touch-action: none;
+}
+
+#knob {
+    position: absolute;
+    width: 54px;
+    height: 54px;
+    left: 37px;
+    top: 37px;
+    border-radius: 50%;
+    background: #ffffffa8;
+    border: 2px solid white;
+}
+
+#run {
+    position: fixed;
+    right: 25px;
+    bottom: 35px;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    border: 2px solid white;
+    background: #e5a52dcc;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+    touch-action: none;
+}
+
+#message {
+    position: fixed;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    background: #111b;
+    color: white;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 11px;
+    white-space: nowrap;
+    pointer-events: none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="hud">
+    <strong>NOVAAI STREET LIFE</strong>
+    <small>SEBOKENG • FIRST BUILD</small>
+</div>
+
+<div id="help">
+    Explore the neighbourhood<br>
+    WASD / arrows to move<br>
+    SHIFT to run
+</div>
+
+<div id="stick">
+    <div id="knob"></div>
+</div>
+
+<button id="run">RUN</button>
+
+<div id="message">
+    Walk around and explore your neighbourhood
+</div>
+
+<script type="module">
+
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const root = document.getElementById("game");
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x91b9d0);
+
+scene.fog = new THREE.Fog(
+    0x91b9d0,
+    65,
+    175
+);
+
+const camera = new THREE.PerspectiveCamera(
+    65,
+    innerWidth / innerHeight,
+    0.1,
+    300
+);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
+
+renderer.setPixelRatio(
+    Math.min(devicePixelRatio, 1.6)
+);
+
+renderer.setSize(innerWidth, innerHeight);
+
+renderer.shadowMap.enabled = true;
+
+renderer.shadowMap.type =
+THREE.PCFSoftShadowMap;
+
+root.appendChild(renderer.domElement);
+
+
+// LIGHTING
+
+scene.add(
+    new THREE.HemisphereLight(
+        0xd9edff,
+        0x66543d,
+        2
+    )
+);
+
+const sun = new THREE.DirectionalLight(
+    0xffedcf,
+    2.3
+);
+
+sun.position.set(-35, 55, 25);
+
+sun.castShadow = true;
+
+sun.shadow.mapSize.set(1024, 1024);
+
+sun.shadow.camera.left = -75;
+sun.shadow.camera.right = 75;
+sun.shadow.camera.top = 75;
+sun.shadow.camera.bottom = -75;
+
+scene.add(sun);
+
+
+// MATERIALS
+
+function mat(color) {
+    return new THREE.MeshStandardMaterial({
+        color,
+        roughness: 1
+    });
+}
+
+
+// BUILDING OBJECTS
+
+function box(w, h, d, color, x, y, z) {
+
+    const object = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        mat(color)
+    );
+
+    object.position.set(x, y, z);
+
+    object.castShadow = true;
+    object.receiveShadow = true;
+
+    scene.add(object);
+
+    return object;
+}
+
+
+// GROUND
+
+const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 260),
+    mat(0x9b9b78)
+);
+
+ground.rotation.x = -Math.PI / 2;
+
+ground.position.y = -0.08;
+
+ground.receiveShadow = true;
+
+scene.add(ground);
+
+
+// ROADS
+
+function road(x, z, w, d) {
+
+    box(
+        w,
+        0.12,
+        d,
+        0x34383b,
+        x,
+        0.01,
+        z
+    );
+
+    if (w > d) {
+
+        for (
+            let a = -w / 2 + 3;
+            a < w / 2 - 2;
+            a += 7
+        ) {
+
+            box(
+                2.5,
+                0.015,
+                0.13,
+                0xe5d7a0,
+                x + a,
+                0.08,
+                z
+            );
+
+        }
+
+    } else {
+
+        for (
+            let a = -d / 2 + 3;
+            a < d / 2 - 2;
+            a += 7
+        ) {
+
+            box(
+                0.13,
+                0.015,
+                2.5,
+                0xe5d7a0,
+                x,
+                0.08,
+                z + a
+            );
+
+        }
+
+    }
+
+}
+
+road(0, 0, 190, 12);
+road(0, 42, 190, 10);
+road(0, -42, 190, 10);
+
+road(-48, 0, 10, 105);
+road(48, 0, 10, 105);
+
+road(0, 82, 10, 65);
+road(0, -82, 10, 65);
+
+
+// NEIGHBOURHOOD BUILDINGS
+
+const buildingColors = [
+    0xd9c7a4,
+    0xc9b7a0,
+    0xb9c4b8,
+    0xe1d8c5,
+    0xc5a58d,
+    0xbec7ca
+];
+
+for (const z of [
+    -8, 8, 34, 50,
+    -34, -50, 76, 88,
+    -76, -88
+]) {
+
+    for (const x of [
+        -78, -62, -34, -18,
+        18, 34, 62, 78
+    ]) {
+
+        if (
+            Math.abs(z) < 18 &&
+            Math.abs(x) < 20
+        ) continue;
+
+        const width = 8 + Math.random() * 4;
+        const depth = 7 + Math.random() * 4;
+        const height = 3.3 + Math.random() * 1.2;
+
+        const color =
+        buildingColors[
+            Math.floor(
+                Math.random() *
+                buildingColors.length
+            )
+        ];
+
+        box(
+            width,
+            height,
+            depth,
+            color,
+            x,
+            height / 2,
+            z
+        );
+
+        box(
+            width + 0.12,
+            0.18,
+            depth + 0.12,
+            0x5b5147,
+            x,
+            height + 0.08,
+            z
+        );
+
+        const frontZ = z + depth / 2 + 0.012;
+
+        box(
+            1.05,
+            2,
+            0.06,
+            0x594234,
+            x - width * 0.22,
+            1,
+            frontZ
+        );
+
+        for (const wx of [
+            x + width * 0.12,
+            x + width * 0.34
+        ]) {
+
+            box(
+                1.05,
+                1,
+                0.07,
+                0x55717a,
+                wx,
+                2,
+                frontZ
+            );
+
+            box(
+                1.18,
+                0.1,
+                0.09,
+                0xe9e1d2,
+                wx,
+                2.55,
+                frontZ
+            );
+
+        }
+
+    }
+
+}
+
+
+// SHOPS
+
+function shop(x, z, label, color) {
+
+    box(
+        12,
+        4.4,
+        9,
+        color,
+        x,
+        2.2,
+        z
+    );
+
+    box(
+        12.2,
+        0.35,
+        9.2,
+        0x51443b,
+        x,
+        4.5,
+        z
+    );
+
+    const canvas =
+    document.createElement("canvas");
+
+    canvas.width = 512;
+    canvas.height = 128;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#f4d35e";
+    ctx.fillRect(0, 0, 512, 128);
+
+    ctx.fillStyle = "#222";
+    ctx.font = "bold 58px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(label, 256, 82);
+
+    const texture =
+    new THREE.CanvasTexture(canvas);
+
+    const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(7, 0.85),
+        new THREE.MeshBasicMaterial({
+            map: texture
+        })
+    );
+
+    sign.position.set(
+        x,
+        3.45,
+        z + 4.68
+    );
+
+    scene.add(sign);
+
+    box(
+        1.2,
+        2.2,
+        0.08,
+        0x46362c,
+        x - 3.4,
+        1.1,
+        z + 4.65
+    );
+
+}
+
+shop(-24, 18, "SPAZA SHOP", 0xd2b28b);
+shop(25, -18, "CAR WASH", 0x9bb9bd);
+shop(65, 18, "TAKEAWAY", 0xd6a16e);
+
+
+// TREES
+
+function tree(x, z) {
+
+    const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(
+            0.18,
+            0.25,
+            2.2,
+            7
+        ),
+        mat(0x765036)
+    );
+
+    trunk.position.set(x, 1.1, z);
+
+    trunk.castShadow = true;
+
+    scene.add(trunk);
+
+    const crown = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(
+            1.45,
+            1
+        ),
+        mat(0x4e7546)
+    );
+
+    crown.position.set(x, 3, z);
+
+    crown.castShadow = true;
+
+    scene.add(crown);
+
+}
+
+[
+    [-13, 26],
+    [14, 27],
+    [37, 28],
+    [-39, -24],
+    [15, -29],
+    [75, -25],
+    [-75, 23],
+    [30, 67],
+    [-30, -68]
+].forEach(p => tree(...p));
+
+
+// PLAYER CHARACTER
+
+const player = new THREE.Group();
+
+scene.add(player);
+
+const skin = mat(0x8b573b);
+const shirt = mat(0x236a78);
+const pants = mat(0x303747);
+const shoe = mat(0x242424);
+
+
+// BODY
+
+const torso = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 1.05, 0.43),
+    shirt
+);
+
+torso.position.y = 1.55;
+
+torso.castShadow = true;
+
+player.add(torso);
+
+
+// HEAD
+
+const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.29, 12, 10),
+    skin
+);
+
+head.position.y = 2.28;
+
+head.castShadow = true;
+
+player.add(head);
+
+
+// HAIR
+
+const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(
+        0.3,
+        12,
+        7,
+        0,
+        Math.PI * 2,
+        0,
+        Math.PI * 0.48
+    ),
+    mat(0x171717)
+);
+
+hair.position.y = 2.37;
+
+player.add(hair);
+
+
+// LEGS
+
+const legs = [];
+
+for (const x of [-0.23, 0.23]) {
+
+    const leg = new THREE.Mesh(
+        new THREE.BoxGeometry(
+            0.29,
+            0.78,
+            0.32
+        ),
+        pants
+    );
+
+    leg.position.set(x, 0.68, 0);
+
+    leg.castShadow = true;
+
+    player.add(leg);
+
+    legs.push(leg);
+
+    const foot = new THREE.Mesh(
+        new THREE.BoxGeometry(
+            0.32,
+            0.17,
+            0.48
+        ),
+        shoe
+    );
+
+    foot.position.set(x, 0.18, 0.08);
+
+    player.add(foot);
+
+}
+
+
+// ARMS
+
+const arms = [];
+
+for (const x of [-0.57, 0.57]) {
+
+    const arm = new THREE.Mesh(
+        new THREE.BoxGeometry(
+            0.23,
+            0.78,
+            0.25
+        ),
+        skin
+    );
+
+    arm.position.set(x, 1.55, 0);
+
+    arm.castShadow = true;
+
+    player.add(arm);
+
+    arms.push(arm);
+
+}
+
+player.position.set(0, 0, 4);
+
+
+// INPUT
+
+const keys = {};
+
+addEventListener("keydown", e => {
+
+    keys[e.key.toLowerCase()] = true;
+
+    if (
+        [
+            "ArrowUp",
+            "ArrowDown",
+            "ArrowLeft",
+            "ArrowRight",
+            " "
+        ].includes(e.key)
+    ) {
+        e.preventDefault();
+    }
+
+});
+
+addEventListener("keyup", e => {
+
+    keys[e.key.toLowerCase()] = false;
+
+});
+
+
+// MOBILE JOYSTICK
+
+let joy = {
+    x: 0,
+    y: 0
+};
+
+let dragging = false;
+
+let runTouch = false;
+
+const stick = document.getElementById("stick");
+const knob = document.getElementById("knob");
+
+function joystick(e) {
+
+    const r = stick.getBoundingClientRect();
+
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
+
+    const max = 43;
+
+    const len = Math.hypot(dx, dy);
+
+    if (len > max) {
+
+        dx = dx / len * max;
+        dy = dy / len * max;
+
+    }
+
+    joy.x = dx / max;
+    joy.y = dy / max;
+
+    knob.style.transform =
+    `translate(${dx}px, ${dy}px)`;
+
+}
+
+stick.addEventListener(
+    "pointerdown",
+    e => {
+
+        dragging = true;
+
+        stick.setPointerCapture(e.pointerId);
+
+        joystick(e);
+
+    }
+);
+
+stick.addEventListener(
+    "pointermove",
+    e => {
+
+        if (dragging) {
+            joystick(e);
+        }
+
+    }
+);
+
+function stopJoy() {
+
+    dragging = false;
+
+    joy = {
+        x: 0,
+        y: 0
+    };
+
+    knob.style.transform =
+    "translate(0,0)";
+
+}
+
+stick.addEventListener("pointerup", stopJoy);
+stick.addEventListener("pointercancel", stopJoy);
+
+
+// RUN BUTTON
+
+const runButton =
+document.getElementById("run");
+
+runButton.addEventListener(
+    "pointerdown",
+    e => {
+
+        e.preventDefault();
+
+        runTouch = true;
+
+    }
+);
+
+[
+    "pointerup",
+    "pointercancel",
+    "pointerleave"
+].forEach(event => {
+
+    runButton.addEventListener(
+        event,
+        () => runTouch = false
+    );
+
+});
+
+
+// GAME LOOP
+
+const clock = new THREE.Clock();
+
+const cameraOffset =
+new THREE.Vector3(0, 5.5, 9.5);
+
+const desired = new THREE.Vector3();
+
+let walkTime = 0;
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(
+        clock.getDelta(),
+        0.04
+    );
+
+    let forward =
+        (keys.w || keys.arrowup ? 1 : 0)
+        -
+        (keys.s || keys.arrowdown ? 1 : 0)
+        -
+        joy.y;
+
+    let side =
+        (keys.d || keys.arrowright ? 1 : 0)
+        -
+        (keys.a || keys.arrowleft ? 1 : 0)
+        +
+        joy.x;
+
+    const len = Math.hypot(
+        forward,
+        side
+    );
+
+    if (len > 1) {
+
+        forward /= len;
+        side /= len;
+
+    }
+
+    const moving = len > 0.08;
+
+    const fast =
+        keys.shift || runTouch;
+
+    const speed = fast ? 8.2 : 4.5;
+
+
+    // MOVEMENT
+
+    const moveX =
+        side * Math.cos(player.rotation.y)
+        +
+        forward * Math.sin(player.rotation.y);
+
+    const moveZ =
+        forward * Math.cos(player.rotation.y)
+        -
+        side * Math.sin(player.rotation.y);
+
+    player.position.x +=
+        moveX * speed * dt;
+
+    player.position.z +=
+        moveZ * speed * dt;
+
+
+    // WORLD LIMITS
+
+    player.position.x =
+        THREE.MathUtils.clamp(
+            player.position.x,
+            -91,
+            91
+        );
+
+    player.position.z =
+        THREE.MathUtils.clamp(
+            player.position.z,
+            -98,
+            98
+        );
+
+
+    // CHARACTER ANIMATION
+
+    if (moving) {
+
+        const target = Math.atan2(
+            moveX,
+            moveZ
+        );
+
+        let diff =
+            THREE.MathUtils.euclideanModulo(
+                target -
+                player.rotation.y +
+                Math.PI,
+                Math.PI * 2
+            ) - Math.PI;
+
+        player.rotation.y +=
+            diff * Math.min(1, dt * 10);
+
+        walkTime +=
+            dt * (fast ? 13 : 8);
+
+        legs[0].rotation.x =
+            Math.sin(walkTime) * 0.55;
+
+        legs[1].rotation.x =
+            -Math.sin(walkTime) * 0.55;
+
+        arms[0].rotation.x =
+            -Math.sin(walkTime) * 0.35;
+
+        arms[1].rotation.x =
+            Math.sin(walkTime) * 0.35;
+
+    } else {
+
+        legs.forEach(l => {
+
+            l.rotation.x =
+            THREE.MathUtils.damp(
+                l.rotation.x,
+                0,
+                8,
+                dt
+            );
+
+        });
+
+        arms.forEach(a => {
+
+            a.rotation.x =
+            THREE.MathUtils.damp(
+                a.rotation.x,
+                0,
+                8,
+                dt
+            );
+
+        });
+
+    }
+
+
+    // FOLLOW CAMERA
+
+    desired.copy(player.position);
+
+    desired.y += 2.2;
+
+    const offset =
+    cameraOffset.clone().applyAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        player.rotation.y
+    );
+
+    const camPos =
+    desired.clone().add(offset);
+
+    camera.position.lerp(
+        camPos,
+        1 - Math.exp(-5 * dt)
+    );
+
+    camera.lookAt(desired);
+
+    renderer.render(scene, camera);
+
+}
+
+animate();
+
+
+// RESIZE
+
+addEventListener("resize", () => {
+
+    camera.aspect =
+        innerWidth / innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setPixelRatio(
+        Math.min(devicePixelRatio, 1.6)
+    );
+
+    renderer.setSize(
+        innerWidth,
+        innerHeight
+    );
+
+});
+
+</script>
+
+</body>
+</html>
