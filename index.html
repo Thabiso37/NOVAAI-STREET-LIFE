@@ -139,11 +139,11 @@ canvas {
 
 <div id="hud">
     <strong>NOVAAI STREET LIFE</strong>
-    <small>SEBOKENG • DRIVING UPDATE</small>
+    <small>EVATON • GOLDEN HIGHWAY R553</small>
 </div>
 
 <div id="help">
-    Explore the neighbourhood<br>
+    Start at Evaton Mall<br>
     WASD / arrows to move<br>
     SHIFT / RUN to sprint<br>E / ENTER CAR near red car
 </div>
@@ -584,17 +584,27 @@ function tree(x, z) {
 
 
 // REAL SEBOKENG STREET MAP — OpenStreetMap contributors
-// Map centre: Sebokeng / Sonderwater area, Gauteng (-26.56028, 27.8625)
+// Map centre: Evaton Mall, Easton Road & Golden Highway, Evaton West (-26.53143, 27.82680)
 const REAL_MAP = {
-    lat: -26.56028,
-    lon: 27.8625,
+    lat: -26.53143,
+    lon: 27.82680,
     metresToGame: 0.085,
-    radius: 1150
+    radius: 1000
 };
 const realTown = new THREE.Group();
 scene.add(realTown);
+// Ground for the real mapped Evaton tile. OSM roads/building footprints are
+// drawn over this surface; it is a clean terrain base, not satellite imagery.
+const realGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(REAL_MAP.radius * 2 * REAL_MAP.metresToGame, REAL_MAP.radius * 2 * REAL_MAP.metresToGame),
+    new THREE.MeshStandardMaterial({color:0x8e9878, roughness:1})
+);
+realGround.rotation.x = -Math.PI / 2;
+realGround.position.y = -0.12;
+realGround.receiveShadow = true;
+realTown.add(realGround);
 const mapStatus = document.createElement("div");
-mapStatus.textContent = "LOADING SEBOKENG STREET NETWORK…";
+mapStatus.textContent = "LOADING EVATON MALL & GOLDEN HIGHWAY…";
 mapStatus.style.cssText = "position:fixed;left:50%;top:74px;transform:translateX(-50%);padding:7px 10px;background:#041426dd;border:1px solid #36dfff;color:#9df5ff;border-radius:8px;font:10px monospace;z-index:30;text-align:center";
 document.body.appendChild(mapStatus);
 const osmAttribution = document.createElement("div");
@@ -675,13 +685,13 @@ async function loadRealSebokeng() {
     }
     if(roadCount===0) throw new Error("No mapped streets returned for this area");
     townGroup.visible=false;
-    mapStatus.textContent="SEBOKENG REAL MAP • "+roadCount+" ROAD FEATURES • "+buildingCount+" BUILDING FOOTPRINTS";
-    document.querySelector("#hud small").textContent="SEBOKENG • REAL STREET MAP";
-    document.getElementById("message").textContent="Real Sebokeng street layout loaded • OpenStreetMap data";
+    mapStatus.textContent="EVATON • GOLDEN HIGHWAY R553 • "+roadCount+" ROAD FEATURES • "+buildingCount+" BUILDING FOOTPRINTS";
+    document.querySelector("#hud small").textContent="EVATON MALL • GOLDEN HIGHWAY R553";
+    document.getElementById("message").textContent="Evaton street layout loaded • OpenStreetMap data";
 }
 loadRealSebokeng().catch(error=>{
     mapStatus.textContent="REAL MAP OFFLINE • USING LOCAL BLOCKOUT";
-    document.getElementById("message").textContent="Map connection unavailable. Check internet and refresh.";
+    document.getElementById("message").textContent="Evaton map connection unavailable. Check internet and refresh.";
     console.warn("Sebokeng OSM map:",error);
 });
 
@@ -809,7 +819,7 @@ for (const x of [-0.57, 0.57]) {
 
 }
 
-player.position.set(0, 0, 4);
+player.position.set(11, 0, 23);
 
 
 // INPUT
@@ -1056,7 +1066,7 @@ for (const x of [-0.68, 0.68]) {
     vehicle.add(tailLamp);
 }
 
-vehicle.position.set(5, 0, 4);
+vehicle.position.set(15, 0, 23);
 scene.add(vehicle);
 
 // Mobile enter/exit control
@@ -1130,7 +1140,7 @@ function updateTechDisplay() {
     const vy = (vehicle.position.z+100)/200*radar.height;
     c.fillStyle="#ff5266";c.beginPath();c.arc(vx,vy,6,0,Math.PI*2);c.fill();
     c.fillStyle="#67f5ff";c.shadowColor="#00dfff";c.shadowBlur=12;c.beginPath();c.arc(px,py,6,0,Math.PI*2);c.fill();c.shadowBlur=0;
-    c.fillStyle="#b8efff";c.font="10px monospace";c.fillText("SEBOKENG GRID",7,13);
+    c.fillStyle="#b8efff";c.font="10px monospace";c.fillText("EVATON GRID",7,13);
 }
 
 // GAME LOOP
